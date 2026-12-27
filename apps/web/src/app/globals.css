@@ -56,6 +56,10 @@
   --color-danger-foreground: var(--danger-foreground);
 
   --font-sans: var(--font-inter);
+  /* Concept B "Signal" (docs/design/site-wide-redesign-concepts.md §B.1):
+     geometric display face for <h1>s, prices, the wordmark, and the
+     medallion numeral — never body copy, which stays Inter (--font-sans). */
+  --font-display: var(--font-space-grotesk);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -91,4 +95,21 @@
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+/* Concept B §B.7: the header toast "slides/fades in ... no new animation
+   library needed" — a plain CSS keyframe, applied via one utility class. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-toast-in {
+  animation: toast-in 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
