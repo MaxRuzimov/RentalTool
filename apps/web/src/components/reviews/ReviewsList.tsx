@@ -51,7 +51,7 @@ export default function ReviewsList({ reviews }: { reviews: ReviewListItem[] }) 
           {reviews.map((review) => (
             <div
               key={review.id}
-              className="rounded-2xl border border-line bg-surface p-4"
+              className="rounded-[1.75rem] bg-surface p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06),0_8px_24px_-4px_rgba(0,0,0,0.08)]"
             >
               <div className="flex items-center gap-2">
                 <StarRating rating={review.rating} size="sm" />

@@ -118,11 +118,11 @@ export default function RequestToRentForm({
   }
 
   return (
-    <div className="rounded-2xl border border-line p-4">
+    <div className="rounded-[1.75rem] bg-surface/70 p-6 backdrop-blur-md shadow-sm">
       <h2 className="text-lg font-semibold text-foreground">Request to rent this tool</h2>
 
       {unavailableRanges.length > 0 && (
-        <div className="mt-3 rounded-lg border border-line bg-surface-muted p-3">
+        <div className="mt-3 rounded-2xl border border-line bg-surface-muted p-3">
           <p className="text-sm font-medium text-foreground">Unavailable dates</p>
           <ul className="mt-1 list-disc pl-5 text-sm text-foreground">
             {unavailableRanges.map((range) => (

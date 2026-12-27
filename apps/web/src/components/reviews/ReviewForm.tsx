@@ -64,7 +64,7 @@ export default function ReviewForm({
   }
 
   return (
-    <div className="mt-2 rounded-2xl border border-line bg-surface p-4">
+    <div className="mt-2 rounded-[1.75rem] bg-surface p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06),0_8px_24px_-4px_rgba(0,0,0,0.08)]">
       <h3 className="text-sm font-semibold text-foreground">Rate this rental</h3>
 
       <div className="mt-2">
