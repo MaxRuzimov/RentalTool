@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RentalTool redesign concepts</title>
+<meta name="claude:search" content="Side-by-side comparison of 3 visual redesign directions (Job-Site Grain, Signal, Field Notes) for the RentalTool tool-rental marketplace app. Shows a live, switchable mockup of the browse grid, a listing detail snippet, bookings, and chat/messages, each restyled per concept. Resembles a design-system style-guide or brand-concept pitch deck.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;700&family=Space+Grotesk:wght@500;700&family=Fraunces:ital,opsz,wght@0,144,600;0,144,700;1,144,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #faf9f7;
+    --surface: #ffffff;
+    --surface-muted: #f4f3f1;
+    --line: #e4e2de;
+    --line-strong: #a8a39b;
+    --fg: #1c1a17;
+    --muted: #6f6a62;
+    --primary: #c2410c;
+    --primary-fg: #fff7ed;
+    --accent: #1e3a5f;
+    --accent-fg: #ffffff;
+    --success: #16a34a;
+    --success-bg: #dcfce7;
+    --success-fg: #14532d;
+    --danger: #dc2626;
+    --danger-bg: #fee2e2;
+    --danger-fg: #ffffff;
+    --font-body: 'Inter', system-ui, sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121110;
+      --surface: #1c1a18;
+      --surface-muted: #262320;
+      --line: #3a362f;
+      --line-strong: #534c40;
+      --fg: #f5f3ef;
+      --muted: #a39c8f;
+      --primary: #f97316;
+      --primary-fg: #431407;
+      --accent: #93b4d6;
+      --accent-fg: #0c1b2e;
+      --success: #22c55e;
+      --success-bg: #0b2e18;
+      --success-fg: #86efac;
+      --danger: #f87171;
+      --danger-bg: #431010;
+      --danger-fg: #1c0a0a;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121110;
+    --surface: #1c1a18;
+    --surface-muted: #262320;
+    --line: #3a362f;
+    --line-strong: #534c40;
+    --fg: #f5f3ef;
+    --muted: #a39c8f;
+    --primary: #f97316;
+    --primary-fg: #431407;
+    --accent: #93b4d6;
+    --accent-fg: #0c1b2e;
+    --success: #22c55e;
+    --success-bg: #0b2e18;
+    --success-fg: #86efac;
+    --danger: #f87171;
+    --danger-bg: #431010;
+    --danger-fg: #1c0a0a;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 16px;
+  }
+  .topbar-inner { max-width: 960px; margin: 0 auto; }
+  .topbar h1 { margin: 0 0 2px; font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
+  .tabs { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .tab {
+    font-family: var(--font-body);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--fg);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  .tab:hover { border-color: var(--primary); }
+  .tab[aria-pressed="true"] {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-fg);
+  }
+  .concept-blurb { margin: 10px 0 0; font-size: 13.5px; color: var(--muted); max-width: 640px; line-height: 1.5; }
+  .concept-blurb b { color: var(--fg); }
+
+  .stage { max-width: 960px; margin: 0 auto; padding: 20px 16px 64px; }
+  .frame {
+    max-width: 440px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* ---------- mini header ---------- */
+  .mini-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; border-radius: 14px;
+    background: color-mix(in srgb, var(--surface) 75%, transparent);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; color: var(--accent); text-decoration: none; }
+  .brand-mark {
+    width: 26px; height: 26px; border-radius: 999px; display: flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); flex: none;
+  }
+  .brand-mark svg { width: 14px; height: 14px; }
+  .brand-name { font-weight: 700; font-size: 14px; }
+  .mini-nav { display: flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--muted); }
+  .mini-nav .current { position: relative; color: var(--fg); font-weight: 600; }
+
+  /* ---------- section label ---------- */
+  .section-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; margin: 0 2px 8px; }
+
+  /* ---------- title zone ---------- */
+  .title-zone { position: relative; overflow: hidden; padding: 16px 18px; margin-bottom: 12px; }
+  .title-zone-stripe { display: none; }
+  .page-h1 { margin: 0; font-size: 22px; font-weight: 700; }
+
+  /* ---------- filter bar ---------- */
+  .filter-bar { position: relative; padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .field { display: flex; flex-direction: column; gap: 3px; }
+  .field label { font-size: 10.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .field select, .field input {
+    font-family: var(--font-body); font-size: 13px; padding: 7px 9px; background: transparent; color: var(--fg);
+    border: 1px solid var(--line); outline: none; width: 100%;
+  }
+  .field select:focus, .field input:focus { border-color: var(--primary); }
+  .filter-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2px; }
+  .toggle-track { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+  .toggle-track span { font-size: 12px; padding: 5px 12px; border-radius: 999px; font-weight: 600; color: var(--muted); }
+  .toggle-track span.active { background: var(--primary); color: var(--primary-fg); }
+
+  /* ---------- buttons ---------- */
+  .btn { font-family: var(--font-body); border: none; cursor: pointer; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px; transition: all .15s ease; }
+  .btn-primary { background: var(--primary); color: var(--primary-fg); }
+  .btn-outline { background: transparent; border: 1.5px solid var(--line-strong); color: var(--fg); }
+  .btn-danger-outline { background: transparent; border: 1.5px solid var(--danger); color: var(--danger); }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ---------- cards / grid ---------- */
+  .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card { position: relative; background: var(--surface); overflow: visible; display: flex; flex-direction: column; cursor: pointer; }
+  .card-media { position: relative; aspect-ratio: 4/3; overflow: hidden; background: var(--surface-muted); }
+  .card-media.photo-a { background: linear-gradient(135deg, #d9a066, #8a5a32); }
+  .card-media.photo-b { background: linear-gradient(135deg, #5b84a8, #30506e); }
+  .card-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; }
+  .card-title { font-size: 13.5px; font-weight: 700; color: var(--fg); }
+  .card-meta { font-size: 11.5px; color: var(--muted); }
+  .card-icon { width: 34px; height: 34px; }
+  .card-icon svg { width: 100%; height: 100%; }
+  .no-photo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+  .no-photo-label { font-size: 10px; letter-spacing: .05em; text-transform: uppercase; font-weight: 700; }
+
+  .price-tag, .price-medallion, .price-large { display: none; }
+
+  /* ---------- detail snippet ---------- */
+  .detail-hero { aspect-ratio: 16/9; background: linear-gradient(135deg, #d9a066, #8a5a32); position: relative; margin-bottom: 12px; }
+  .detail-title { font-size: 18px; font-weight: 700; margin: 0 0 6px; }
+  .detail-price-wrap { margin-bottom: 12px; }
+  .rating-inline { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+  .detail-panel { padding: 12px 14px; margin-bottom: 10px; background: var(--surface); border: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+
+  /* ---------- bookings ---------- */
+  .booking-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); margin-bottom: 10px; }
+  .booking-thumb { width: 44px; height: 44px; background: linear-gradient(135deg, #5b84a8, #30506e); flex: none; }
+  .booking-info { flex: 1; min-width: 0; }
+  .booking-info .t { font-size: 13px; font-weight: 700; }
+  .booking-info .m { font-size: 11.5px; color: var(--muted); }
+  .pill { display: inline-flex; align-items: center; padding: 3px 9px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; background: var(--success-bg); color: var(--success-fg); }
+  .approved-callout { padding: 12px 14px; margin-bottom: 10px; background: var(--success-bg); color: var(--success-fg); }
+  .approved-callout .lead { font-weight: 700; font-size: 13px; margin-bottom: 3px; }
+  .approved-callout .sub { font-size: 12px; opacity: .85; }
+  .pending-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); margin-bottom: 8px; }
+
+  /* ---------- messages ---------- */
+  .inbox-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); margin-bottom: 10px; position: relative; }
+  .avatar { width: 38px; height: 38px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700; flex: none; position: relative; }
+  .inbox-text { flex: 1; min-width: 0; }
+  .inbox-text .n { font-size: 13px; font-weight: 700; }
+  .inbox-text .p { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .unread-badge { min-width: 19px; height: 19px; border-radius: 999px; background: var(--primary); color: var(--primary-fg); font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 5px; }
+
+  .thread-box { padding: 12px; background: var(--surface); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .bubble { max-width: 78%; padding: 8px 12px; border-radius: 18px; font-size: 12.5px; line-height: 1.4; }
+  .bubble.in { align-self: flex-start; background: var(--surface-muted); color: var(--fg); }
+  .bubble.out { align-self: flex-end; background: var(--primary); color: var(--primary-fg); }
+  .composer-row { display: flex; gap: 8px; align-items: center; }
+  .composer-row input { flex: 1; border: 1px solid var(--line); background: transparent; color: var(--fg); font-family: var(--font-body); font-size: 13px; padding: 8px 12px; }
+  .send-btn { width: 36px; height: 36px; padding: 0; flex: none; }
+  .send-btn svg { width: 16px; height: 16px; }
+
+  .toast-wrap { position: relative; height: 0; }
+  .toast {
+    position: absolute; bottom: 8px; right: 0; width: 220px; padding: 10px 12px;
+    background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 24px -6px rgba(0,0,0,.25);
+    font-size: 12px;
+  }
+  .toast .t { font-weight: 700; margin-bottom: 2px; }
+  .toast .m { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .watermark { position: absolute; opacity: .06; pointer-events: none; }
+  .watermark svg { width: 100%; height: 100%; }
+
+  /* =====================================================================
+     CONCEPT A — Job-Site Grain (chamfer, Oswald, stamped-shadow)
+     ===================================================================== */
+  .app[data-concept="a"] { --font-display: 'Oswald', sans-serif; }
+  .app[data-concept="a"] .page-h1,
+  .app[data-concept="a"] .detail-title,
+  .app[data-concept="a"] .brand-name,
+  .app[data-concept="a"] .card-title,
+  .app[data-concept="a"] .btn,
+  .app[data-concept="a"] .pill,
+  .app[data-concept="a"] .price-tag,
+  .app[data-concept="a"] .price-large,
+  .app[data-concept="a"] .no-photo-label {
+    font-family: var(--font-display); text-transform: uppercase; letter-spacing: .04em;
+  }
+  .app[data-concept="a"] .mini-header,
+  .app[data-concept="a"] .card,
+  .app[data-concept="a"] .filter-bar,
+  .app[data-concept="a"] .detail-panel,
+  .app[data-concept="a"] .booking-row,
+  .app[data-concept="a"] .pending-row,
+  .app[data-concept="a"] .inbox-row,
+  .app[data-concept="a"] .thread-box,
+  .app[data-concept="a"] .detail-hero,
+  .app[data-concept="a"] .card-media {
+    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+    border: 2px solid var(--line-strong);
+  }
+  .app[data-concept="a"] .card-media { border: none; }
+  .app[data-concept="a"] .btn,
+  .app[data-concept="a"] .pill,
+  .app[data-concept="a"] .price-tag,
+  .app[data-concept="a"] .field select,
+  .app[data-concept="a"] .field input,
+  .app[data-concept="a"] .composer-row input,
+  .app[data-concept="a"] .toast {
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  }
+  .app[data-concept="a"] .btn { border: 2px solid transparent; }
+  .app[data-concept="a"] .btn-outline { border-color: var(--line-strong); }
+  .app[data-concept="a"] .field select, .app[data-concept="a"] .field input, .app[data-concept="a"] .composer-row input { border: 2px solid var(--line); }
+  .app[data-concept="a"] .filter-bar::before {
+    content: ""; position: absolute; inset: 0;
+    background-image: radial-gradient(var(--line-strong) 1px, transparent 1px);
+    background-size: 14px 14px; opacity: .25; pointer-events: none;
+  }
+  .app[data-concept="a"] .avatar, .app[data-concept="a"] .toggle-track, .app[data-concept="a"] .brand-mark, .app[data-concept="a"] .bubble { clip-path: none; border-radius: 999px; }
+  .app[data-concept="a"] .card:hover, .app[data-concept="a"] .btn:hover, .app[data-concept="a"] .inbox-row:hover, .app[data-concept="a"] .booking-row:hover {
+    transform: translateY(-2px) rotate(-0.5deg);
+    border-color: var(--primary);
+    box-shadow: 4px 4px 0 0 var(--primary);
+    transition: all .15s ease-out;
+  }
+  .app[data-concept="a"] .card:active, .app[data-concept="a"] .btn:active { transform: translateY(0) rotate(0); box-shadow: none; }
+  .app[data-concept="a"] .toast { box-shadow: 4px 4px 0 0 var(--primary); }
+  .app[data-concept="a"] .no-photo { background-image: radial-gradient(var(--line-strong) 1px, transparent 1px); background-size: 14px 14px; }
+  .app[data-concept="a"] .no-photo-label { color: var(--muted); font-size: 9px; }
+  .app[data-concept="a"] .card-icon { color: color-mix(in srgb, var(--primary) 60%, transparent); }
+  .app[data-concept="a"] .price-tag {
+    display: inline-flex; position: absolute; left: 8px; bottom: 8px;
+    background: var(--primary); color: var(--primary-fg); font-size: 11px; font-weight: 700; padding: 4px 8px;
+  }
+  .app[data-concept="a"] .detail-price-wrap .price-large {
+    display: block; background: var(--primary); color: var(--primary-fg); padding: 14px 18px; font-size: 26px; font-weight: 700;
+    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+  }
+  .app[data-concept="a"] .detail-price-wrap .price-large small { font-size: 13px; text-transform: none; letter-spacing: 0; font-family: var(--font-body); }
+  .app[data-concept="a"] .title-zone { background: transparent; padding-left: 2px; }
+
+  /* =====================================================================
+     CONCEPT B — Signal (soft shells, medallion, glass, Space Grotesk)
+     ===================================================================== */
+  .app[data-concept="b"] { --font-display: 'Space Grotesk', sans-serif; }
+  .app[data-concept="b"] .page-h1,
+  .app[data-concept="b"] .detail-title,
+  .app[data-concept="b"] .brand-name,
+  .app[data-concept="b"] .price-medallion {
+    font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em;
+  }
+  .app[data-concept="b"] .mini-header { border-radius: 999px; }
+  .app[data-concept="b"] .card,
+  .app[data-concept="b"] .filter-bar,
+  .app[data-concept="b"] .detail-panel,
+  .app[data-concept="b"] .booking-row,
+  .app[data-concept="b"] .pending-row,
+  .app[data-concept="b"] .inbox-row,
+  .app[data-concept="b"] .thread-box,
+  .app[data-concept="b"] .toast,
+  .app[data-concept="b"] .detail-hero,
+  .app[data-concept="b"] .card-media,
+  .app[data-concept="b"] .approved-callout {
+    border-radius: 1.75rem; border: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 8px 24px -4px rgba(0,0,0,.08);
+  }
+  .app[data-concept="b"] .filter-bar { background: color-mix(in srgb, var(--surface) 70%, transparent); backdrop-filter: blur(10px); }
+  .app[data-concept="b"] .card-media { box-shadow: none; }
+  .app[data-concept="b"] .btn, .app[data-concept="b"] .pill, .app[data-concept="b"] .field select, .app[data-concept="b"] .field input, .app[data-concept="b"] .composer-row input {
+    border-radius: 999px;
+  }
+  .app[data-concept="b"] .field select, .app[data-concept="b"] .field input, .app[data-concept="b"] .composer-row input { border-radius: 14px; background: color-mix(in srgb, var(--surface) 60%, transparent); }
+  .app[data-concept="b"] .avatar { box-shadow: 0 0 0 3px var(--surface); }
+  .app[data-concept="b"] .card:hover {
+    transform: scale(1.015);
+    box-shadow: 0 4px 8px rgba(0,0,0,.08), 0 16px 40px -8px rgba(0,0,0,.16);
+    transition: all .3s cubic-bezier(.22,1,.36,1);
+  }
+  .app[data-concept="b"] .btn:hover { filter: brightness(1.1); }
+  .app[data-concept="b"] .no-photo { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 90%, transparent), color-mix(in srgb, var(--accent) 40%, transparent) 55%, color-mix(in srgb, var(--primary) 80%, transparent)); }
+  .app[data-concept="b"] .no-photo-label { color: rgba(255,255,255,.85); }
+  .app[data-concept="b"] .card-icon { color: rgba(255,255,255,.92); }
+  .app[data-concept="b"] .price-medallion {
+    display: flex; position: absolute; right: 10px; bottom: -14px; width: 54px; height: 54px; border-radius: 999px;
+    background: var(--primary); color: var(--primary-fg); align-items: center; justify-content: center; flex-direction: column;
+    box-shadow: 0 6px 14px rgba(0,0,0,.2); border: 3px solid var(--surface); font-size: 12px; line-height: 1.1; text-align: center;
+    transition: transform .3s ease;
+  }
+  .app[data-concept="b"] .price-medallion small { font-size: 8px; font-weight: 500; }
+  .app[data-concept="b"] .card:hover .price-medallion { transform: rotate(6deg) scale(1.1); }
+  .app[data-concept="b"] .card-body { padding-bottom: 20px; }
+  .app[data-concept="b"] .unread-badge { box-shadow: 0 0 0 2px var(--surface); }
+  .app[data-concept="b"] .rating-inline .price-medallion { position: relative; right: auto; bottom: auto; display: inline-flex; width: 46px; height: 46px; background: var(--surface); color: var(--fg); border: 3px solid var(--surface); box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .app[data-concept="b"] .detail-price-wrap .price-medallion.band {
+    position: static; width: auto; height: auto; border-radius: 1.25rem; flex-direction: row; gap: 8px; padding: 12px 18px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 12%, transparent), transparent); color: var(--fg); border: none; box-shadow:none; display:flex; justify-content:flex-start;
+  }
+  .app[data-concept="b"] .detail-price-wrap .price-medallion.band b { font-family: var(--font-display); font-size: 22px; }
+  .app[data-concept="b"] .title-zone { border-radius: 1.75rem; background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 15%, transparent), var(--surface-muted) 55%, color-mix(in srgb, var(--accent) 12%, transparent)); }
+
+  /* =====================================================================
+     CONCEPT C — Field Notes (notch, navy bands, Fraunces, invert-on-hover)
+     ===================================================================== */
+  .app[data-concept="c"] { --font-display: 'Fraunces', serif; }
+  .app[data-concept="c"] .page-h1,
+  .app[data-concept="c"] .detail-title,
+  .app[data-concept="c"] .brand-name,
+  .app[data-concept="c"] .price-large {
+    font-family: var(--font-display); font-weight: 700;
+  }
+  .app[data-concept="c"] .card-meta { font-family: var(--font-display); font-style: italic; }
+  .app[data-concept="c"] .card,
+  .app[data-concept="c"] .booking-row,
+  .app[data-concept="c"] .pending-row,
+  .app[data-concept="c"] .inbox-row {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+    border: 1px solid var(--line);
+    transition: background-color .2s ease, color .2s ease;
+  }
+  .app[data-concept="c"] .btn, .app[data-concept="c"] .pill {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+  }
+  .app[data-concept="c"] .card-media, .app[data-concept="c"] .detail-hero {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+  }
+  .app[data-concept="c"] .card:hover, .app[data-concept="c"] .booking-row:hover, .app[data-concept="c"] .inbox-row:hover {
+    background: var(--accent); color: var(--accent-fg);
+  }
+  .app[data-concept="c"] .card:hover .card-meta, .app[data-concept="c"] .card:hover .card-title { color: var(--accent-fg); }
+  .app[data-concept="c"] .btn-primary:hover { filter: brightness(1.12); }
+  .app[data-concept="c"] .btn-outline, .app[data-concept="c"] .btn-danger-outline { border-width: 2px; transition: background-color .15s, color .15s; }
+  .app[data-concept="c"] .btn-outline:hover { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .app[data-concept="c"] .btn-danger-outline:hover { background: var(--danger); color: var(--danger-fg); }
+  .app[data-concept="c"] :is(.card,.btn,.booking-row,.inbox-row):active { transform: scale(.98); }
+  .app[data-concept="c"] .no-photo { background: var(--accent); }
+  .app[data-concept="c"] .no-photo-label { color: color-mix(in srgb, var(--primary-fg) 70%, var(--primary)); font-style: normal; letter-spacing: .08em; }
+  .app[data-concept="c"] .card-icon { color: var(--primary); }
+  .app[data-concept="c"] .card-body { padding-top: 12px; }
+  .app[data-concept="c"] .price-large {
+    display: block; font-size: 28px; margin-bottom: 10px;
+  }
+  .app[data-concept="c"] .price-large small { font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+  .app[data-concept="c"] .title-zone {
+    background: var(--accent); color: var(--accent-fg);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+    padding: 20px 18px;
+  }
+  .app[data-concept="c"] .title-zone-stripe {
+    display: block; position: absolute; top: 0; right: 0; width: 44px; height: 100%;
+    background: var(--primary); clip-path: polygon(100% 0, 0 0, 100% 100%);
+  }
+  .app[data-concept="c"] .rating-inline { font-family: var(--font-display); font-style: italic; }
+  .app[data-concept="c"] .watermark { display: block; color: var(--accent); }
+
+  @media (min-width: 720px) {
+    .frame { max-width: 700px; }
+    .card-grid { grid-template-columns: repeat(3, 1fr); }
+    .filter-row { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <h1>RentalTool — butun sayt dizayni, 3 variant</h1>
+      <div class="tabs" role="tablist" aria-label="Design concept">
+        <button class="tab" data-c="a" aria-pressed="true" onclick="setConcept('a')">A — Job-Site Grain</button>
+        <button class="tab" data-c="b" aria-pressed="false" onclick="setConcept('b')">B — Signal</button>
+        <button class="tab" data-c="c" aria-pressed="false" onclick="setConcept('c')">C — Field Notes</button>
+      </div>
+      <p class="concept-blurb" id="blurb"></p>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="app frame" data-concept="a" id="app">
+
+      <!-- header -->
+      <div>
+        <p class="section-label">Header</p>
+        <div class="mini-header">
+          <a class="brand" href="#">
+            <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg></span>
+            <span class="brand-name">RentalTool</span>
+          </a>
+          <div class="mini-nav">
+            <span class="current">Browse</span>
+            <span>Bookings</span>
+            <span>Messages</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- browse page -->
+      <div>
+        <p class="section-label">Browse listings</p>
+        <div class="title-zone">
+          <div class="title-zone-stripe" aria-hidden="true"></div>
+          <h2 class="page-h1">Browse listings</h2>
+        </div>
+        <div class="filter-bar">
+          <div class="filter-row">
+            <div class="field"><label>Category</label><select><option>All categories</option></select></div>
+            <div class="field"><label>Location</label><input placeholder="e.g. Etobicoke"/></div>
+            <div class="field"><label>Min price</label><input placeholder="Min $"/></div>
+            <div class="field"><label>Max price</label><input placeholder="Max $"/></div>
+          </div>
+          <div class="filter-footer">
+            <div class="toggle-track"><span class="active">List</span><span>Map</span></div>
+            <button class="btn btn-primary">Apply filters</button>
+          </div>
+        </div>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-media photo-a">
+              <span class="price-tag">$25<small>/day</small></span>
+              <span class="price-medallion"><b>$25</b><small>/day</small></span>
+            </div>
+            <div class="card-body">
+              <span class="card-title">DeWalt 20V Drill</span>
+              <span class="card-meta">Etobicoke · Power tools</span>
+              <span class="price-large" style="margin-top:4px;">$25<small>/day</small></span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-media photo-b">
+              <span class="price-tag">$35<small>/day</small></span>
+              <span class="price-medallion"><b>$35</b><small>/day</small></span>
+            </div>
+            <div class="card-body">
+              <span class="card-title">Karcher Pressure Washer</span>
+              <span class="card-meta">Mississauga · Cleaning</span>
+              <span class="price-large" style="margin-top:4px;">$35<small>/day</small></span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-media">
+              <div class="no-photo">
+                <span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg></span>
+                <span class="no-photo-label">Ladders &amp; access</span>
+              </div>
+              <span class="price-tag">$15<small>/day</small></span>
+              <span class="price-medallion"><b>$15</b><small>/day</small></span>
+            </div>
+            <div class="card-body">
+              <span class="card-title">8ft Aluminum Ladder</span>
+              <span class="card-meta">Brampton · No photo yet</span>
+              <span class="price-large" style="margin-top:4px;">$15<small>/day</small></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- listing detail -->
+      <div>
+        <p class="section-label">Listing detail</p>
+        <div class="detail-hero">
+          <div class="watermark" style="right:-10px;bottom:-10px;width:120px;height:120px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg></div>
+        </div>
+        <h3 class="detail-title">DeWalt 20V Drill</h3>
+        <div class="rating-inline">
+          <span class="price-medallion">★ 4.8</span>
+          <span>4.8 · 12 reviews</span>
+        </div>
+        <div class="detail-price-wrap">
+          <span class="price-large">$25<small>/day</small></span>
+          <span class="price-medallion band"><b>$25</b><span>/ day</span></span>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-outline">Message owner</button>
+          <button class="btn btn-primary">Request to rent</button>
+        </div>
+      </div>
+
+      <!-- bookings -->
+      <div>
+        <p class="section-label">Bookings</p>
+        <div class="booking-row">
+          <div class="booking-thumb"></div>
+          <div class="booking-info"><div class="t">Karcher Pressure Washer</div><div class="m">Aug 14 – Aug 16</div></div>
+          <span class="pill">Approved</span>
+        </div>
+        <div class="approved-callout">
+          <div class="lead">You're approved!</div>
+          <div class="sub">Contact: Jane D. · (416) 555-0142</div>
+        </div>
+        <div class="pending-row">
+          <div class="booking-thumb" style="background:linear-gradient(135deg,#d9a066,#8a5a32);"></div>
+          <div class="booking-info"><div class="t">Request from Alex R.</div><div class="m">DeWalt 20V Drill · Aug 20–21</div></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary">Approve</button>
+          <button class="btn btn-danger-outline">Decline</button>
+        </div>
+      </div>
+
+      <!-- messages -->
+      <div>
+        <p class="section-label">Messages</p>
+        <div class="inbox-row">
+          <span class="avatar">JD</span>
+          <div class="inbox-text"><div class="n">Jane Doe</div><div class="p">Is it still available this weekend?</div></div>
+          <span class="unread-badge">2</span>
+        </div>
+        <div class="thread-box">
+          <div class="bubble in">Hi! Is the ladder still available for this weekend?</div>
+          <div class="bubble out">Yes! It's free Sat–Sun.</div>
+          <div class="composer-row">
+            <input placeholder="Write a message…"/>
+            <button class="btn btn-primary send-btn" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+          </div>
+        </div>
+        <div class="toast-wrap">
+          <div class="toast">
+            <div class="t">New message from Jane Doe</div>
+            <div class="m">Is it still available this weekend?</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+  const blurbs = {
+    a: "<b>Job-Site Grain</b> — yaxshi ishlangan asbob qutisidek: qalin ramkalar, kesilgan burchakli \"shtamplangan\" kartalar, sanoat uslubidagi katta harflar, bosganda qotib tushadigan soya effekti.",
+    b: "<b>Signal</b> — zamonaviy va yengil bozor ilovasi: yumshoq shisha panellar, chekkadan chiqib turgan davra narx-nishonlar, oqimli sekin animatsiyalar.",
+    c: "<b>Field Notes</b> — bosma jurnal uslubi: qalin to'q-ko'k rang bloklari sarlavhalar ortida, diagonal kesik burchak, bosganda butun kartaning rangi almashadi."
+  };
+  function setConcept(c) {
+    document.getElementById('app').dataset.concept = c;
+    document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.c === c)));
+    document.getElementById('blurb').innerHTML = blurbs[c];
+  }
+  setConcept('a');
+</script>
+</body>
+</html>
