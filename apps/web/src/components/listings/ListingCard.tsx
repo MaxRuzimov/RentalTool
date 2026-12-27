@@ -22,6 +22,12 @@ export type ListingCardData = {
  */
 export default function ListingCard({ listing }: { listing: ListingCardData }) {
   const [amount, unit] = formatPrice(listing.price_amount, listing.price_unit).split(" / ");
+  // `price_amount` has no upper bound at the input/validation/DB layer, so an
+  // unusually large value (e.g. "$9999.99") must never be allowed to break
+  // the medallion's fixed 56px circle — drop a font-size step past a rough
+  // length threshold, on top of the `truncate`/`overflow-hidden` guard below
+  // that caps it regardless of how long the string ends up being.
+  const amountIsLong = amount.length > 6;
 
   return (
     <Link
@@ -36,11 +42,17 @@ export default function ListingCard({ listing }: { listing: ListingCardData }) {
       )}
 
       <div
-        className="absolute -bottom-4 right-4 flex h-14 w-14 flex-col items-center justify-center rounded-full bg-primary px-1 text-center text-primary-foreground ring-4 ring-background shadow-md transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110"
+        className="absolute -bottom-4 right-4 flex h-14 w-14 flex-col items-center justify-center overflow-hidden rounded-full bg-primary px-1 text-center text-primary-foreground ring-4 ring-background shadow-md transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110"
         aria-hidden="true"
       >
-        <span className="font-display text-xs font-bold leading-none">{amount}</span>
-        <span className="text-[9px] font-medium leading-none">/{unit}</span>
+        <span
+          className={`inline-block max-w-full truncate font-display font-bold leading-none ${amountIsLong ? "text-[10px]" : "text-xs"}`}
+        >
+          {amount}
+        </span>
+        <span className="inline-block max-w-full truncate text-[9px] font-medium leading-none">
+          /{unit}
+        </span>
       </div>
 
       <div className="flex flex-col gap-1 pb-6 pt-4 px-4">

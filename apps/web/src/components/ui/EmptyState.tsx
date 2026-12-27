@@ -18,7 +18,7 @@ export default function EmptyState({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-[1.75rem] bg-surface-muted/60 py-16 text-center shadow-[0_1px_3px_rgba(0,0,0,0.06),0_8px_24px_-4px_rgba(0,0,0,0.08)]">
+    <div className="flex flex-col items-center gap-4 rounded-[1.75rem] bg-surface-muted/60 py-16 text-center shadow-[0_1px_3px_rgba(0,0,0,0.06),0_8px_24px_-4px_rgba(0,0,0,0.08)] dark:border dark:border-line">
       <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface ring-2 ring-background">
         <Icon className="h-6 w-6 text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
       </div>
