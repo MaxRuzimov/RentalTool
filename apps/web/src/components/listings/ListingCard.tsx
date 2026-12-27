@@ -2,6 +2,7 @@ import Link from "next/link";
 import { categoryLabel, formatPrice } from "@/lib/listings/categories";
 import { categoryIcon } from "@/lib/listings/categoryIcons";
 import ImagePlaceholder from "./ImagePlaceholder";
+import FavoriteButton from "./FavoriteButton";
 
 export type ListingCardData = {
   id: string;
@@ -11,6 +12,11 @@ export type ListingCardData = {
   price_unit: string;
   location: string;
   coverUrl: string | null;
+  /** Favorites feature: whether the *current viewer* has saved this
+   * listing. Optional/undefined wherever a caller never computes it (e.g.
+   * `/listings/mine`'s `MyListingCard`, which doesn't render a heart at
+   * all) — only `ListingCard` itself reads this field. */
+  isFavorited?: boolean;
 };
 
 /**
@@ -19,8 +25,25 @@ export type ListingCardData = {
  * border, two-layer ambient shadow) with a circular price **medallion**
  * overlapping the photo/content boundary — the shape breaks the card's own
  * edge (`-bottom-4`) rather than sitting flush inside it.
+ *
+ * `showFavorite` defaults to true; callers pass `false` to omit the heart
+ * entirely rather than rendering it disabled/non-functional — used for a
+ * viewer's own listing, where favoriting your own tool isn't a useful
+ * action (not worth blocking server-side, just not surfaced in this UI).
  */
-export default function ListingCard({ listing }: { listing: ListingCardData }) {
+export default function ListingCard({
+  listing,
+  loggedIn = false,
+  showFavorite = true,
+  onFavoriteChange,
+}: {
+  listing: ListingCardData;
+  loggedIn?: boolean;
+  showFavorite?: boolean;
+  /** See `FavoriteButton`'s `onToggled` — used by `/favorites` to drop a
+   * card from its own list the moment it's unfavorited. */
+  onFavoriteChange?: (favorited: boolean) => void;
+}) {
   const [amount, unit] = formatPrice(listing.price_amount, listing.price_unit).split(" / ");
   // `price_amount` has no upper bound at the input/validation/DB layer, so an
   // unusually large value (e.g. "$9999.99") must never be allowed to break
@@ -39,6 +62,17 @@ export default function ListingCard({ listing }: { listing: ListingCardData }) {
         <img src={listing.coverUrl} alt="" className="aspect-[4/3] w-full object-cover" />
       ) : (
         <ImagePlaceholder icon={categoryIcon(listing.category)} className="aspect-[4/3] w-full" />
+      )}
+
+      {showFavorite && (
+        <FavoriteButton
+          listingId={listing.id}
+          initialFavorited={listing.isFavorited ?? false}
+          loggedIn={loggedIn}
+          loginRedirectTo="/listings"
+          variant="card"
+          onToggled={onFavoriteChange}
+        />
       )}
 
       <div

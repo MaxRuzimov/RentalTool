@@ -109,7 +109,7 @@ export default async function ListingsIndexPage({
   // query rather than a behavior engineers need to remember to add later.
   let query = supabase
     .from("listings")
-    .select("id, title, category, price_amount, price_unit, location, lat, lng")
+    .select("id, title, category, price_amount, price_unit, location, lat, lng, owner_id")
     .eq("status", "published");
 
   if (category) {
@@ -148,9 +148,33 @@ export default async function ListingsIndexPage({
     (covers ?? []).map((c) => [c.listing_id, urlByPath.get(c.storage_path) ?? null]),
   );
 
+  // Favorites feature: one query for "which of these listings has the
+  // current viewer already saved" — only run when logged in (a logged-out
+  // viewer can't have any rows in `favorites`, RLS would just return none
+  // anyway, so skip the round trip entirely).
+  const { data: favoriteRows } =
+    user && listingIds.length > 0
+      ? await supabase
+          .from("favorites")
+          .select("listing_id")
+          .eq("user_id", user.id)
+          .in("listing_id", listingIds)
+      : { data: [] as { listing_id: string }[] };
+  const favoritedListingIds = new Set((favoriteRows ?? []).map((f) => f.listing_id));
+  // Kept out of `ListingCardData`/`cards` itself (that type has no owner_id
+  // field, see ListingCard.tsx's comment) — only used below to decide
+  // whether to render the heart at all for the viewer's own listing.
+  const ownerIdByListingId = new Map((listings ?? []).map((l) => [l.id, l.owner_id]));
+
   const cards: ListingCardData[] = (listings ?? []).map((l) => ({
-    ...l,
+    id: l.id,
+    title: l.title,
+    category: l.category,
+    price_amount: l.price_amount,
+    price_unit: l.price_unit,
+    location: l.location,
     coverUrl: coverByListingId.get(l.id) ?? null,
+    isFavorited: favoritedListingIds.has(l.id),
   }));
 
   // Derived from the raw `listings` rows (not from `cards`/`ListingCardData`,
@@ -340,7 +364,12 @@ export default async function ListingsIndexPage({
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {cards.map((listing) => (
-            <ListingCard key={listing.id} listing={listing} />
+            <ListingCard
+              key={listing.id}
+              listing={listing}
+              loggedIn={Boolean(user)}
+              showFavorite={ownerIdByListingId.get(listing.id) !== user?.id}
+            />
           ))}
         </div>
       )}

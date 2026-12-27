@@ -97,6 +97,12 @@ export default async function Header() {
               My listings
             </Link>
             <Link
+              href="/favorites"
+              className="rounded-sm text-zinc-600 hover:text-primary hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-zinc-300"
+            >
+              Saved
+            </Link>
+            <Link
               href="/bookings/mine"
               className="relative rounded-sm text-zinc-600 hover:text-primary hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-zinc-300"
             >
