@@ -86,21 +86,34 @@ export default async function MessagesPage() {
             return (
               <div
                 key={c.id}
-                className="rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-primary/40"
+                className="rounded-[1.75rem] bg-surface p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06),0_8px_24px_-4px_rgba(0,0,0,0.08)] transition-shadow hover:shadow-[0_4px_8px_rgba(0,0,0,0.08),0_16px_40px_-8px_rgba(0,0,0,0.16)]"
               >
                 <Link href={`/messages/${c.id}`} className="flex items-center gap-3 rounded-sm">
-                  {otherProfile?.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={otherProfile.avatar_url}
-                      alt=""
-                      className="h-10 w-10 shrink-0 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-muted text-sm font-medium text-zinc-500 dark:text-zinc-400">
-                      {displayName.slice(0, 1).toUpperCase()}
-                    </div>
-                  )}
+                  <div className="relative shrink-0">
+                    {otherProfile?.avatar_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={otherProfile.avatar_url}
+                        alt=""
+                        className="h-10 w-10 rounded-full object-cover ring-2 ring-background"
+                      />
+                    ) : (
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-muted text-sm font-medium text-zinc-500 ring-2 ring-background dark:text-zinc-400">
+                        {displayName.slice(0, 1).toUpperCase()}
+                      </div>
+                    )}
+                    {/* Concept B "Signal" §B.7: the unread badge moves to
+                        overlap the avatar's own corner ("breaking the
+                        edge") instead of sitting inline after the name. */}
+                    {unread > 0 && (
+                      <span
+                        className="absolute -top-1.5 -right-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground ring-2 ring-background"
+                        aria-label={`${unread} unread message${unread === 1 ? "" : "s"}`}
+                      >
+                        {unread > 99 ? "99+" : unread}
+                      </span>
+                    )}
+                  </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate text-sm font-medium text-foreground">{displayName}</p>
@@ -112,14 +125,6 @@ export default async function MessagesPage() {
                       {c.last_message_preview ?? "No messages yet"}
                     </p>
                   </div>
-                  {unread > 0 && (
-                    <span
-                      className="ml-1 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground"
-                      aria-label={`${unread} unread message${unread === 1 ? "" : "s"}`}
-                    >
-                      {unread > 99 ? "99+" : unread}
-                    </span>
-                  )}
                 </Link>
                 {/* Not nested inside the thread Link above (two <a> tags can't
                     nest) — a small, separate link to the listing, with a

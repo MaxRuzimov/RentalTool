@@ -133,7 +133,7 @@ export default function MessageThread({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex min-h-[20rem] flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-line bg-surface p-4">
+      <div className="flex min-h-[20rem] flex-1 flex-col gap-2 overflow-y-auto rounded-[1.75rem] bg-surface/60 p-4 backdrop-blur-sm">
         {messages.length === 0 ? (
           <p className="m-auto text-sm text-zinc-500 dark:text-zinc-400">
             No messages yet — say hello.
