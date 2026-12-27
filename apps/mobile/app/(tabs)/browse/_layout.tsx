@@ -1,6 +1,6 @@
 import { Stack } from "expo-router";
-import { useColorScheme } from "react-native";
-import { Colors } from "@/constants/theme";
+import { Fonts } from "@/constants/theme";
+import { useThemeColors } from "@/hooks/use-theme-colors";
 
 /**
  * Browse tab's stack (spec §2.2): listing list at the root, listing detail
@@ -8,14 +8,16 @@ import { Colors } from "@/constants/theme";
  * list -> detail pattern.
  */
 export default function BrowseLayout() {
-  const scheme = useColorScheme();
-  const colors = scheme === "dark" ? Colors.dark : Colors.light;
+  const colors = useThemeColors();
 
   return (
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: colors.background },
-        headerTintColor: colors.foreground,
+        headerTintColor: colors.primary,
+        headerTitleStyle: { fontFamily: Fonts.display, color: colors.foreground },
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />

@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { useRouter } from "expo-router";
-import { Image, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import Card from "@/components/Card";
 import ImagePlaceholder from "@/components/ImagePlaceholder";
 import StatusBadge from "@/components/StatusBadge";
-import { Colors, Radius, Spacing } from "@/constants/theme";
+import { Radius, Spacing } from "@/constants/theme";
+import { useThemeColors } from "@/hooks/use-theme-colors";
 import { dayCount, estimatePrice, formatDateRange, formatMoney } from "@/lib/bookings/pricing";
 
 /**
@@ -11,11 +13,13 @@ import { dayCount, estimatePrice, formatDateRange, formatMoney } from "@/lib/boo
  * (spec §5.4/§5.4.1) — port of apps/web/src/components/bookings/
  * BookingListingRow.tsx. `topLabel` (renter name on the owner view) and the
  * `actions`/`contact` slots differ per page/section, passed in by the
- * caller.
+ * caller. Concept B §B.7: rounded-28 card shell; no-photo listings get the
+ * duotone category placeholder.
  */
 export default function BookingRow({
   listingId,
   listingTitle,
+  listingCategory,
   coverUrl,
   startDate,
   endDate,
@@ -28,6 +32,7 @@ export default function BookingRow({
 }: {
   listingId: string;
   listingTitle: string;
+  listingCategory?: string | null;
   coverUrl: string | null;
   startDate: string;
   endDate: string;
@@ -39,26 +44,27 @@ export default function BookingRow({
   contact?: ReactNode;
 }) {
   const router = useRouter();
-  const scheme = useColorScheme();
-  const colors = scheme === "dark" ? Colors.dark : Colors.light;
+  const colors = useThemeColors();
 
   const days = dayCount(startDate, endDate);
   const estimate = estimatePrice(priceAmount, priceUnit, days);
 
   return (
-    <View style={[styles.row, { borderColor: colors.border }]}>
+    <Card style={styles.row}>
       <Pressable
         style={styles.top}
+        accessibilityRole="link"
+        accessibilityLabel={`View listing ${listingTitle}`}
         onPress={() => router.push({ pathname: "/browse/[id]", params: { id: listingId } })}
       >
         {coverUrl ? (
           <Image source={{ uri: coverUrl }} style={styles.thumb} />
         ) : (
-          <ImagePlaceholder label={listingTitle} style={styles.thumb} />
+          <ImagePlaceholder category={listingCategory} iconSize={28} style={styles.thumb} />
         )}
         <View style={styles.body}>
           {topLabel ? <Text style={{ color: colors.muted, fontSize: 12 }}>{topLabel}</Text> : null}
-          <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: "600" }} numberOfLines={1}>
+          <Text style={{ color: colors.foreground, fontSize: 15, fontWeight: "600" }} numberOfLines={1}>
             {listingTitle}
           </Text>
           <Text style={{ color: colors.muted, fontSize: 12 }}>{formatDateRange(startDate, endDate)}</Text>
@@ -78,19 +84,14 @@ export default function BookingRow({
 
       {contact}
       {actions}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.card,
-    padding: Spacing.md,
-    gap: Spacing.sm,
-  },
+  row: { gap: Spacing.md },
   top: { flexDirection: "row", gap: Spacing.md },
-  thumb: { width: 64, height: 64, borderRadius: Radius.input },
+  thumb: { width: 72, height: 72, borderRadius: Radius.thumb },
   body: { flex: 1, justifyContent: "center", gap: 2 },
-  footer: { flexDirection: "row", justifyContent: "flex-end" },
+  footer: { flexDirection: "row", justifyContent: "flex-start" },
 });

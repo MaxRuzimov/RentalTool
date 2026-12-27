@@ -1,38 +1,25 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
-import { Colors, Radius, Spacing } from "@/constants/theme";
+import { StyleSheet, Text, View } from "react-native";
+import PrimaryButton from "@/components/PrimaryButton";
+import { Spacing } from "@/constants/theme";
+import { useThemeColors } from "@/hooks/use-theme-colors";
 import { approveBooking, declineBooking } from "@/lib/bookings/actions";
 
 /**
  * Approve/Decline actions on a pending row (spec §5.4.1) — no confirmation
  * dialog on either (both easily correctable). The inline error surfaces a
- * checkpoint-2 overlap conflict directly under the row.
+ * checkpoint-2 overlap conflict directly under the row. Concept B §B.7:
+ * Approve = primary kit, Decline = danger-outline pill.
  */
 export default function ApproveDeclineButtons({ bookingId, onDone }: { bookingId: string; onDone: () => void }) {
-  const scheme = useColorScheme();
-  const colors = scheme === "dark" ? Colors.dark : Colors.light;
-  const bg = scheme === "dark" ? "#ededed" : "#171717";
-  const text = scheme === "dark" ? "#0a0a0a" : "#ffffff";
-
+  const colors = useThemeColors();
   const [pending, setPending] = useState<"approve" | "decline" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleApprove() {
-    setPending("approve");
+  async function run(kind: "approve" | "decline") {
+    setPending(kind);
     setError(null);
-    const result = await approveBooking(bookingId);
-    setPending(null);
-    if (result.status === "error") {
-      setError(result.message);
-      return;
-    }
-    onDone();
-  }
-
-  async function handleDecline() {
-    setPending("decline");
-    setError(null);
-    const result = await declineBooking(bookingId);
+    const result = kind === "approve" ? await approveBooking(bookingId) : await declineBooking(bookingId);
     setPending(null);
     if (result.status === "error") {
       setError(result.message);
@@ -44,24 +31,19 @@ export default function ApproveDeclineButtons({ bookingId, onDone }: { bookingId
   return (
     <View style={{ gap: Spacing.sm, alignItems: "flex-end" }}>
       <View style={styles.row}>
-        <Pressable
-          onPress={handleApprove}
+        <PrimaryButton
+          size="sm"
+          title={pending === "approve" ? "Approving…" : "Approve"}
+          onPress={() => run("approve")}
           disabled={pending !== null}
-          style={[styles.button, { backgroundColor: bg, opacity: pending !== null ? 0.5 : 1 }]}
-        >
-          <Text style={{ color: text, fontSize: 13, fontWeight: "600" }}>
-            {pending === "approve" ? "Approving…" : "Approve"}
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={handleDecline}
+        />
+        <PrimaryButton
+          size="sm"
+          variant="dangerOutline"
+          title={pending === "decline" ? "Declining…" : "Decline"}
+          onPress={() => run("decline")}
           disabled={pending !== null}
-          style={[styles.button, styles.declineButton, { borderColor: colors.error, opacity: pending !== null ? 0.5 : 1 }]}
-        >
-          <Text style={{ color: colors.error, fontSize: 13, fontWeight: "600" }}>
-            {pending === "decline" ? "Declining…" : "Decline"}
-          </Text>
-        </Pressable>
+        />
       </View>
       {error && <Text style={{ color: colors.error, fontSize: 12, textAlign: "right" }}>{error}</Text>}
     </View>
@@ -70,15 +52,4 @@ export default function ApproveDeclineButtons({ bookingId, onDone }: { bookingId
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: Spacing.sm },
-  button: {
-    height: 36,
-    paddingHorizontal: Spacing.md,
-    borderRadius: Radius.pill,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  declineButton: {
-    backgroundColor: "transparent",
-    borderWidth: StyleSheet.hairlineWidth,
-  },
 });
