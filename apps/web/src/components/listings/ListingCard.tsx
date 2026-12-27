@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { categoryLabel, formatPrice } from "@/lib/listings/categories";
+import { categoryIcon } from "@/lib/listings/categoryIcons";
 import ImagePlaceholder from "./ImagePlaceholder";
 
 export type ListingCardData = {
@@ -31,7 +32,7 @@ export default function ListingCard({ listing }: { listing: ListingCardData }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={listing.coverUrl} alt="" className="aspect-[4/3] w-full object-cover" />
       ) : (
-        <ImagePlaceholder category={listing.category} className="aspect-[4/3] w-full" />
+        <ImagePlaceholder icon={categoryIcon(listing.category)} className="aspect-[4/3] w-full" />
       )}
 
       <div

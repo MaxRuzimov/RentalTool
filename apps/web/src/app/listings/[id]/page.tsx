@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signImageUrls, signVideoUrl } from "@/lib/listings/storage";
 import { categoryLabel, formatPrice } from "@/lib/listings/categories";
+import { categoryIcon } from "@/lib/listings/categoryIcons";
 import ImagePlaceholder from "@/components/listings/ImagePlaceholder";
 import OwnerAvatar from "@/components/listings/OwnerAvatar";
 import ListingLocationMapLoader from "@/components/listings/ListingLocationMapLoader";
@@ -153,7 +154,10 @@ export default async function ListingDetailPage({
             className="aspect-video w-full rounded-[1.75rem] object-cover"
           />
         ) : (
-          <ImagePlaceholder category={listing.category} className="aspect-video w-full rounded-[1.75rem]" />
+          <ImagePlaceholder
+            icon={categoryIcon(listing.category)}
+            className="aspect-video w-full rounded-[1.75rem]"
+          />
         )}
 
         {/* Concept B "Signal" §B.3/§B.7: the average-star-rating as a

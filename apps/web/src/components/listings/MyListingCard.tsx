@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { categoryLabel, formatPrice } from "@/lib/listings/categories";
+import { categoryIcon } from "@/lib/listings/categoryIcons";
 import { deleteListing } from "@/app/listings/actions";
 import ImagePlaceholder from "./ImagePlaceholder";
 import type { ListingCardData } from "./ListingCard";
@@ -37,7 +38,7 @@ export default function MyListingCard({ listing }: { listing: ListingCardData })
             />
           ) : (
             <ImagePlaceholder
-              category={listing.category}
+              icon={categoryIcon(listing.category)}
               className="h-20 w-20 rounded-2xl"
               iconClassName="h-8 w-8"
             />
