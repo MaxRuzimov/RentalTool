@@ -102,13 +102,18 @@ export default function MessagesNavLink({
           setLiveDelta((delta) => delta + 1);
 
           // Best-effort sender name for the toast; the badge update above
-          // doesn't depend on this succeeding.
-          supabase
-            .from("public_profiles")
-            .select("full_name")
-            .eq("id", row.sender_id)
-            .maybeSingle()
-            .then(({ data: profile }) => {
+          // doesn't depend on this succeeding. Wrapped in an async IIFE (not
+          // a bare `.then()` chain) so a network-level failure — not just a
+          // query error, which resolves normally — doesn't surface as an
+          // unhandled rejection, matching geocode.ts's "never throws, always
+          // logs" convention for best-effort lookups.
+          (async () => {
+            try {
+              const { data: profile } = await supabase
+                .from("public_profiles")
+                .select("full_name")
+                .eq("id", row.sender_id)
+                .maybeSingle();
               if (!active) return;
               setToast({
                 id: row.id,
@@ -116,10 +121,17 @@ export default function MessagesNavLink({
                 preview: row.body.length > 120 ? `${row.body.slice(0, 120)}…` : row.body,
                 senderName: profile?.full_name || "A RentalTool user",
               });
-            });
+            } catch (err) {
+              console.error("MessagesNavLink: public_profiles lookup failed", err);
+            }
+          })();
         },
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("MessagesNavLink: realtime subscription failed", status);
+        }
+      });
 
     return () => {
       active = false;
