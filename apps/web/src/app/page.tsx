@@ -8,9 +8,12 @@ export default async function Home() {
   } = await supabase.auth.getUser();
 
   return (
-    <div className="relative flex flex-1 items-center justify-center px-4 py-16">
-      <div className="relative flex w-full max-w-2xl flex-col items-center gap-3 rounded-3xl border border-line bg-surface/60 p-8 text-center backdrop-blur sm:p-12">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+    <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-gradient-to-br from-primary/15 via-surface-muted to-accent/10 px-4 py-16">
+      <div className="pointer-events-none absolute -top-16 -left-16 h-64 w-64 rounded-full bg-primary/20 blur-3xl" aria-hidden="true" />
+      <div className="pointer-events-none absolute -bottom-16 -right-16 h-64 w-64 rounded-full bg-accent/20 blur-3xl" aria-hidden="true" />
+
+      <div className="relative flex w-full max-w-2xl flex-col items-center gap-3 rounded-[1.75rem] bg-surface/80 p-8 text-center backdrop-blur-md shadow-[0_1px_3px_rgba(0,0,0,0.06),0_8px_24px_-4px_rgba(0,0,0,0.08)] sm:p-12">
+        <h1 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
           Rent the tool you need, from someone nearby.
         </h1>
         <p className="max-w-md text-lg text-zinc-600 dark:text-zinc-400">
