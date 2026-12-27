@@ -2,7 +2,18 @@
 
 Status: content drafted, ready to use once the Play Console account exists. Everything below is copy/answers to paste in — nothing here requires code changes on its own (the one thing that does, the privacy policy page, is tracked separately as its own branch/PR, see MILESTONES.md M11).
 
-Scope note: this covers Google Play only, per Max's decision to defer Apple App Store submission. Nothing here is Apple-specific.
+Scope note: this covered Google Play only at the time it was first drafted, per Max's
+then-decision to defer Apple App Store submission. Max has since expanded scope to include Apple
+too — see the sibling doc `docs/design/m11b-app-store-listing.md` for everything Apple-specific
+(App Store Connect copy, App Privacy questionnaire, age rating, iOS build/submit config). Nothing
+in this doc needed to change as a result: re-verified against the current mobile source
+(`apps/mobile/app/`, `apps/mobile/src/`, `apps/mobile/package.json`) and `apps/web/package.json`
+— still no analytics/crash-reporting/ad SDK in either app, no camera/photo-library/device-location
+API anywhere in `apps/mobile` (confirmed via grep), and the only new mobile dependency since this
+doc's original drafting is `@react-native-community/datetimepicker`, a pure UI date picker with no
+data-collection surface. Web gained chat (M20) and Google sign-in (M21) since this doc was
+written, but those are web-only features with no mobile-app counterpart, so they don't affect the
+Play Store Data Safety answers below, which describe the mobile app specifically.
 
 ## 1. Store listing copy
 

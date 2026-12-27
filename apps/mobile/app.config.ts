@@ -44,10 +44,12 @@ const config: ExpoConfig = {
   userInterfaceStyle: "automatic",
   ios: {
     supportsTablet: true,
-    // M11: Apple submission is deferred (Google Play only for now), but set
-    // this now anyway — cheap to add, and it keeps EAS config validation
-    // happy for both platforms. Matches the Android package below; not used
-    // for any real iOS build/submit work in M11.
+    // M11/M11b: matches the Android package below. Like the Android
+    // application ID, Apple treats this bundle identifier as the app's
+    // permanent identity once registered in App Store Connect — chosen now
+    // so it's consistent across both stores; not yet actually registered
+    // with Apple (that needs Max's Apple Developer Program account first,
+    // see docs/design/m11b-app-store-listing.md).
     bundleIdentifier: "com.rentaltool.app",
   },
   android: {
