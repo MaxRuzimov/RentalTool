@@ -73,9 +73,9 @@ export default async function Header() {
     <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line bg-background/70 px-4 py-4 backdrop-blur-md sm:px-6">
       <Link
         href="/"
-        className="flex items-center gap-2 rounded-sm text-base font-semibold text-accent transition-colors hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="flex items-center gap-2 rounded-sm font-display text-base font-bold tracking-tight text-accent transition-colors hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary ring-2 ring-background">
           <Wrench className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
         </span>
         RentalTool
@@ -103,7 +103,7 @@ export default async function Header() {
               Bookings
               {pendingRequestCount > 0 && (
                 <span
-                  className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground"
+                  className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground ring-2 ring-background"
                   aria-label={`${pendingRequestCount} pending booking request${pendingRequestCount === 1 ? "" : "s"}`}
                 >
                   {pendingRequestCount > 99 ? "99+" : pendingRequestCount}
@@ -116,7 +116,7 @@ export default async function Header() {
                   renter. */}
               {approvedUpcomingCount > 0 && (
                 <span
-                  className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-success-bg px-1.5 text-xs font-semibold text-success-foreground"
+                  className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-success-bg px-1.5 text-xs font-semibold text-success-foreground ring-2 ring-background"
                   aria-label={`${approvedUpcomingCount} active upcoming approved booking${approvedUpcomingCount === 1 ? "" : "s"}`}
                 >
                   {approvedUpcomingCount > 99 ? "99+" : approvedUpcomingCount}
@@ -144,7 +144,7 @@ export default async function Header() {
             </Link>
             <Link
               href="/signup"
-              className="flex h-9 items-center justify-center rounded-full bg-primary px-4 text-primary-foreground transition-colors hover:bg-primary-hover active:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="flex h-9 items-center justify-center rounded-full bg-primary px-4 text-primary-foreground transition-all duration-200 hover:brightness-110 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               Sign up
             </Link>
