@@ -8,9 +8,18 @@ import { createBrowserClient } from "@supabase/ssr";
  * Route Handlers. Cookie handling is managed automatically by
  * `@supabase/ssr` — no custom `cookies` adapter is needed here.
  *
- * Create a new client per call site (cheap — it does not open a new
- * connection); do not hoist a single instance into module scope shared
- * across unrelated components.
+ * Create a new client per call site (cheap for plain REST calls); do not
+ * hoist a single instance into module scope shared across unrelated
+ * components.
+ *
+ * Caveat for Realtime: a fresh client's auth session is read from cookies
+ * asynchronously, so a `.channel(...).subscribe()` issued immediately after
+ * `createClient()` can send its `phx_join` frame before that session has
+ * loaded — Supabase's realtime server still acks the join, but with no
+ * access token Postgres evaluates RLS as the anon role and the subscriber
+ * silently receives zero rows. Call site(s) that subscribe to Realtime
+ * must `await supabase.auth.getSession()` (which also syncs the realtime
+ * client's auth token) before calling `.channel(...).subscribe()`.
  */
 export function createClient() {
   return createBrowserClient(

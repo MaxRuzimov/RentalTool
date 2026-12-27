@@ -40,34 +40,48 @@ export default function MessageThread({
 
   useEffect(() => {
     const supabase = createClient();
+    let cancelled = false;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
 
-    // Subscribes using the browser's already-authenticated client (not a
-    // fresh anonymous one) — supabase-js wires the realtime connection's
-    // auth token from the existing session automatically, which is what
-    // makes the `messages` SELECT RLS policy (spec §2.2) the real
-    // authorization boundary for which rows this subscription can actually
-    // receive (spec §2.5).
-    const channel = supabase
-      .channel(`messages:conversation:${conversationId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "messages",
-          filter: `conversation_id=eq.${conversationId}`,
-        },
-        (payload) => {
-          const row = payload.new as ThreadMessage;
-          if (seenIds.current.has(row.id)) return;
-          seenIds.current.add(row.id);
-          setMessages((prev) => [...prev, row]);
-        },
-      )
-      .subscribe();
+    // Wait for the session to be loaded from cookies before joining the
+    // realtime channel. On a hard page load (typed URL, bookmark, refresh,
+    // new tab) this effect can otherwise run before `@supabase/ssr` has
+    // finished reading the auth cookie, so the realtime websocket's
+    // `phx_join` frame goes out with no `access_token`. Supabase's realtime
+    // server still acks that join (`"status":"ok"`) — no error surfaces —
+    // but Postgres then evaluates every RLS check for this subscriber as
+    // the anon role, so the `messages` SELECT policy (spec §2.2) never
+    // matches and this subscription silently receives zero rows for the
+    // rest of the page's lifetime. `getSession()` both resolves the cookie
+    // read and (per supabase-js) syncs the realtime client's auth token, so
+    // awaiting it before `.channel(...).subscribe()` closes that race.
+    (async () => {
+      await supabase.auth.getSession();
+      if (cancelled) return;
+
+      channel = supabase
+        .channel(`messages:conversation:${conversationId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "messages",
+            filter: `conversation_id=eq.${conversationId}`,
+          },
+          (payload) => {
+            const row = payload.new as ThreadMessage;
+            if (seenIds.current.has(row.id)) return;
+            seenIds.current.add(row.id);
+            setMessages((prev) => [...prev, row]);
+          },
+        )
+        .subscribe();
+    })();
 
     return () => {
-      supabase.removeChannel(channel);
+      cancelled = true;
+      if (channel) supabase.removeChannel(channel);
     };
   }, [conversationId]);
 

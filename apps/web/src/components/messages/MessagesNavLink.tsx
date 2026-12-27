@@ -82,60 +82,78 @@ export default function MessagesNavLink({
   useEffect(() => {
     const supabase = createClient();
     let active = true;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
 
-    const channel = supabase
-      .channel(`messages:unread-watch:${currentUserId}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "messages" },
-        (payload) => {
-          const row = payload.new as IncomingMessageRow;
-          // Our own sends echo back through this same feed — not "incoming".
-          if (row.sender_id === currentUserId) return;
-          if (!active) return;
-          // Already looking at this exact thread — MessageThread's own
-          // subscription already live-appends it there; skip the
-          // badge/toast double-signal for a conversation the user is
-          // already reading.
-          if (pathnameRef.current === `/messages/${row.conversation_id}`) return;
+    // Wait for the session to be loaded from cookies before joining the
+    // realtime channel. On a hard page load (typed URL, bookmark, refresh,
+    // new tab) this effect can otherwise run before `@supabase/ssr` has
+    // finished reading the auth cookie, so the realtime websocket's
+    // `phx_join` frame goes out with no `access_token`. Supabase's realtime
+    // server still acks that join (`"status":"ok"`) — no error surfaces —
+    // but Postgres then evaluates every RLS check for this subscriber as
+    // the anon role, so the `messages` SELECT policy never matches and the
+    // badge/toast silently never fire for the rest of the page's lifetime.
+    // `getSession()` both resolves the cookie read and (per supabase-js)
+    // syncs the realtime client's auth token, so awaiting it before
+    // `.channel(...).subscribe()` closes that race.
+    (async () => {
+      await supabase.auth.getSession();
+      if (!active) return;
 
-          setLiveDelta((delta) => delta + 1);
+      channel = supabase
+        .channel(`messages:unread-watch:${currentUserId}`)
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "messages" },
+          (payload) => {
+            const row = payload.new as IncomingMessageRow;
+            // Our own sends echo back through this same feed — not "incoming".
+            if (row.sender_id === currentUserId) return;
+            if (!active) return;
+            // Already looking at this exact thread — MessageThread's own
+            // subscription already live-appends it there; skip the
+            // badge/toast double-signal for a conversation the user is
+            // already reading.
+            if (pathnameRef.current === `/messages/${row.conversation_id}`) return;
 
-          // Best-effort sender name for the toast; the badge update above
-          // doesn't depend on this succeeding. Wrapped in an async IIFE (not
-          // a bare `.then()` chain) so a network-level failure — not just a
-          // query error, which resolves normally — doesn't surface as an
-          // unhandled rejection, matching geocode.ts's "never throws, always
-          // logs" convention for best-effort lookups.
-          (async () => {
-            try {
-              const { data: profile } = await supabase
-                .from("public_profiles")
-                .select("full_name")
-                .eq("id", row.sender_id)
-                .maybeSingle();
-              if (!active) return;
-              setToast({
-                id: row.id,
-                conversationId: row.conversation_id,
-                preview: row.body.length > 120 ? `${row.body.slice(0, 120)}…` : row.body,
-                senderName: profile?.full_name || "A RentalTool user",
-              });
-            } catch (err) {
-              console.error("MessagesNavLink: public_profiles lookup failed", err);
-            }
-          })();
-        },
-      )
-      .subscribe((status) => {
-        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-          console.error("MessagesNavLink: realtime subscription failed", status);
-        }
-      });
+            setLiveDelta((delta) => delta + 1);
+
+            // Best-effort sender name for the toast; the badge update above
+            // doesn't depend on this succeeding. Wrapped in an async IIFE (not
+            // a bare `.then()` chain) so a network-level failure — not just a
+            // query error, which resolves normally — doesn't surface as an
+            // unhandled rejection, matching geocode.ts's "never throws, always
+            // logs" convention for best-effort lookups.
+            (async () => {
+              try {
+                const { data: profile } = await supabase
+                  .from("public_profiles")
+                  .select("full_name")
+                  .eq("id", row.sender_id)
+                  .maybeSingle();
+                if (!active) return;
+                setToast({
+                  id: row.id,
+                  conversationId: row.conversation_id,
+                  preview: row.body.length > 120 ? `${row.body.slice(0, 120)}…` : row.body,
+                  senderName: profile?.full_name || "A RentalTool user",
+                });
+              } catch (err) {
+                console.error("MessagesNavLink: public_profiles lookup failed", err);
+              }
+            })();
+          },
+        )
+        .subscribe((status) => {
+          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            console.error("MessagesNavLink: realtime subscription failed", status);
+          }
+        });
+    })();
 
     return () => {
       active = false;
-      supabase.removeChannel(channel);
+      if (channel) supabase.removeChannel(channel);
     };
   }, [currentUserId]);
 
