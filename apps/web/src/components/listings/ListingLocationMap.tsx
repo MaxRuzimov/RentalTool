@@ -56,7 +56,7 @@ export default function ListingLocationMap({
       zoom={14}
       maxZoom={18}
       scrollWheelZoom={false}
-      className="h-64 w-full rounded-2xl border border-line overflow-hidden"
+      className="h-64 w-full overflow-hidden rounded-[1.75rem] shadow-sm"
     >
       <TileLayer
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

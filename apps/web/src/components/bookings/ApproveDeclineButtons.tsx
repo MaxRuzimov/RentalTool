@@ -63,7 +63,7 @@ export default function ApproveDeclineButtons({ bookingId }: { bookingId: string
           type="button"
           onClick={handleApprove}
           disabled={pending !== null}
-          className="flex h-10 items-center justify-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:bg-primary-active disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="flex h-10 items-center justify-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition-all duration-200 hover:brightness-110 active:scale-[0.97] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           {pending === "approve" && <Spinner className="mr-2 h-4 w-4" />}
           {pending === "approve" ? "Approving…" : "Approve"}

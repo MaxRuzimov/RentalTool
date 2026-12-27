@@ -86,7 +86,7 @@ export default function ListingsMapView({ pins }: { pins: ListingMapPin[] }) {
       zoom={GTA_FALLBACK_ZOOM}
       maxZoom={18}
       scrollWheelZoom={false}
-      className="h-[60vh] w-full rounded-2xl border border-line overflow-hidden"
+      className="h-[60vh] w-full overflow-hidden rounded-[1.75rem] shadow-sm"
     >
       <TileLayer
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

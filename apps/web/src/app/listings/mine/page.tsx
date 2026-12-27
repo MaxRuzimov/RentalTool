@@ -8,7 +8,7 @@ import type { ListingCardData } from "@/components/listings/ListingCard";
 import EmptyState from "@/components/ui/EmptyState";
 
 const NEW_LISTING_BUTTON =
-  "flex h-10 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "flex h-10 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-all duration-200 hover:brightness-110 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 // Route protection (spec §6): server-side check, same pattern as /profile.
 export default async function MyListingsPage() {

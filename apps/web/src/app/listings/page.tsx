@@ -69,7 +69,7 @@ function parseValidPrice(value: string | undefined): number | undefined {
 }
 
 const inputClassName =
-  "w-full rounded-lg border border-line bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-zinc-400 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 dark:placeholder:text-zinc-500";
+  "w-full rounded-2xl border border-line bg-surface/60 backdrop-blur-sm px-4 py-2.5 text-sm text-foreground placeholder:text-zinc-400 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 dark:placeholder:text-zinc-500";
 
 export default async function ListingsIndexPage({
   searchParams,
@@ -173,13 +173,29 @@ export default async function ListingsIndexPage({
 
   return (
     <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-12">
-      <h1 className="mb-8 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Browse listings</h1>
+      {/* Concept B "Signal" §B.7: a shallow gradient-mesh band behind the
+          <h1> + filter bar — an evolution of layout.tsx's existing ambient
+          corner glows, made into a deliberate compositional element on this
+          page rather than ambient background noise (spec §B.2). */}
+      <div className="relative mb-6 overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-primary/15 via-surface-muted to-accent/10 px-4 py-6 sm:px-6 sm:py-8">
+        <div
+          className="pointer-events-none absolute -top-16 -left-10 h-56 w-56 rounded-full bg-primary/20 blur-3xl"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute -bottom-16 -right-10 h-56 w-56 rounded-full bg-accent/20 blur-3xl"
+          aria-hidden="true"
+        />
 
-      <form
-        method="GET"
-        action="/listings"
-        className="mb-6 flex flex-col gap-3 rounded-2xl border border-line bg-surface-muted p-4 sm:flex-row sm:flex-wrap sm:items-end sm:gap-3"
-      >
+        <h1 className="relative font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          Browse listings
+        </h1>
+
+        <form
+          method="GET"
+          action="/listings"
+          className="relative mt-6 flex flex-col gap-3 rounded-[1.75rem] bg-surface/70 p-5 backdrop-blur-md shadow-sm sm:flex-row sm:flex-wrap sm:items-end sm:gap-3"
+        >
         <label className="flex w-full flex-col gap-1 text-sm sm:w-40">
           <span className="font-medium text-foreground">Category</span>
           <select
@@ -252,7 +268,7 @@ export default async function ListingsIndexPage({
 
         <button
           type="submit"
-          className="flex h-10 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto"
+          className="flex h-10 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-all duration-200 hover:brightness-110 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto"
         >
           Apply filters
         </button>
@@ -265,7 +281,8 @@ export default async function ListingsIndexPage({
             Clear filters
           </Link>
         )}
-      </form>
+        </form>
+      </div>
 
       {/* Toggle renders unconditionally — a view preference, independent of
           whether the current filters return any results. */}
@@ -321,7 +338,7 @@ export default async function ListingsIndexPage({
       ) : view === "map" ? (
         <ListingsMapViewLoader pins={mapPins} />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {cards.map((listing) => (
             <ListingCard key={listing.id} listing={listing} />
           ))}

@@ -251,7 +251,7 @@ export default async function ListingDetailPage({
           <form action={startConversation.bind(null, listing.id)} className="mt-3">
             <button
               type="submit"
-              className="inline-flex items-center justify-center rounded-full border border-line px-6 text-sm font-medium text-foreground transition-colors hover:border-transparent hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background h-10"
+              className="inline-flex items-center justify-center rounded-full border border-line bg-surface/70 backdrop-blur-md px-6 text-sm font-medium text-foreground transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background h-10"
             >
               Message {owner?.full_name || "the owner"}
             </button>
