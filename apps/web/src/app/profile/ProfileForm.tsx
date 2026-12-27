@@ -47,9 +47,12 @@ export default function ProfileForm({
   const [avatarBroken, setAvatarBroken] = useState(false);
 
   return (
-    <div className="flex flex-1 items-center justify-center bg-surface-muted px-4 py-16">
-      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Your profile</h1>
+    <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-gradient-to-br from-primary/15 via-surface-muted to-accent/10 px-4 py-16">
+      <div className="pointer-events-none absolute -top-16 -left-16 h-64 w-64 rounded-full bg-primary/20 blur-3xl" aria-hidden="true" />
+      <div className="pointer-events-none absolute -bottom-16 -right-16 h-64 w-64 rounded-full bg-accent/20 blur-3xl" aria-hidden="true" />
+
+      <div className="relative w-full max-w-md rounded-[1.75rem] bg-surface/80 p-8 backdrop-blur-md shadow-[0_1px_3px_rgba(0,0,0,0.06),0_8px_24px_-4px_rgba(0,0,0,0.08)]">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Your profile</h1>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Signed in as {email}</p>
 
         {justConfirmed && (
@@ -101,7 +104,7 @@ export default function ProfileForm({
                 src={avatarUrlValue}
                 alt=""
                 onError={() => setAvatarBroken(true)}
-                className="mt-1 h-16 w-16 rounded-full border border-line object-cover"
+                className="mt-1 h-16 w-16 rounded-full object-cover ring-2 ring-background"
               />
             )}
           </div>

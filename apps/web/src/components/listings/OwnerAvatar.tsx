@@ -17,7 +17,7 @@ export default function OwnerAvatar({ url }: { url: string }) {
       src={url}
       alt=""
       onError={() => setBroken(true)}
-      className="h-10 w-10 rounded-full object-cover"
+      className="h-10 w-10 rounded-full object-cover ring-2 ring-background"
     />
   );
 }

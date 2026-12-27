@@ -308,9 +308,12 @@ export default function ListingForm({
   }
 
   return (
-    <div className="flex flex-1 items-center justify-center bg-surface-muted px-4 py-16">
-      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+    <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-gradient-to-br from-primary/15 via-surface-muted to-accent/10 px-4 py-16">
+      <div className="pointer-events-none absolute -top-16 -left-16 h-64 w-64 rounded-full bg-primary/20 blur-3xl" aria-hidden="true" />
+      <div className="pointer-events-none absolute -bottom-16 -right-16 h-64 w-64 rounded-full bg-accent/20 blur-3xl" aria-hidden="true" />
+
+      <div className="relative w-full max-w-md rounded-[1.75rem] bg-surface/80 p-8 backdrop-blur-md shadow-[0_1px_3px_rgba(0,0,0,0.06),0_8px_24px_-4px_rgba(0,0,0,0.08)]">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           {mode === "create" ? "List a tool" : "Edit listing"}
         </h1>
 
@@ -431,8 +434,8 @@ export default function ListingForm({
 
             <div className="flex flex-col gap-2 sm:flex-row">
               <label
-                className={`flex h-24 flex-1 cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-line-strong text-sm text-zinc-500 dark:text-zinc-400 ${
-                  atCap ? "pointer-events-none opacity-50" : "hover:border-primary"
+                className={`flex h-24 flex-1 cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-line bg-surface-muted/60 text-sm text-zinc-500 dark:text-zinc-400 ${
+                  atCap ? "pointer-events-none opacity-50" : "hover:border-primary hover:bg-primary/5"
                 }`}
               >
                 {atCap ? "Maximum 6 photos." : "Take photo"}
@@ -449,8 +452,8 @@ export default function ListingForm({
               </label>
 
               <label
-                className={`flex h-24 flex-1 cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-line-strong text-sm text-zinc-500 dark:text-zinc-400 ${
-                  atCap ? "pointer-events-none opacity-50" : "hover:border-primary"
+                className={`flex h-24 flex-1 cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-line bg-surface-muted/60 text-sm text-zinc-500 dark:text-zinc-400 ${
+                  atCap ? "pointer-events-none opacity-50" : "hover:border-primary hover:bg-primary/5"
                 }`}
               >
                 {atCap ? "Maximum 6 photos." : "Choose from gallery"}
@@ -522,8 +525,8 @@ export default function ListingForm({
               </div>
             ) : (
               <label
-                className={`flex h-24 w-full cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-line-strong text-sm text-zinc-500 dark:text-zinc-400 ${
-                  checkingVideo ? "pointer-events-none opacity-50" : "hover:border-primary"
+                className={`flex h-24 w-full cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-line bg-surface-muted/60 text-sm text-zinc-500 dark:text-zinc-400 ${
+                  checkingVideo ? "pointer-events-none opacity-50" : "hover:border-primary hover:bg-primary/5"
                 }`}
               >
                 {checkingVideo ? "Checking video…" : "Add video"}
