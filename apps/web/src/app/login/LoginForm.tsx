@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Spinner from "@/components/ui/Spinner";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 
 /**
  * Only redirect to a same-origin relative path. `redirectTo` comes from a
@@ -26,9 +27,11 @@ function safeRedirectTarget(redirectTo: string | undefined): string {
 export default function LoginForm({
   redirectTo,
   confirmError,
+  oauthError,
 }: {
   redirectTo?: string;
   confirmError?: boolean;
+  oauthError?: boolean;
 }) {
   const router = useRouter();
 
@@ -92,6 +95,12 @@ export default function LoginForm({
           </p>
         )}
 
+        {oauthError && (
+          <p className="mt-6 rounded-2xl bg-danger-bg px-4 py-3 text-sm text-danger-foreground">
+            Something went wrong signing in with Google. Please try again.
+          </p>
+        )}
+
         <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
           <div className="flex flex-col gap-1">
             <label htmlFor="email" className="text-sm font-medium text-foreground">
@@ -145,6 +154,16 @@ export default function LoginForm({
             {submitting ? "Logging in…" : "Log in"}
           </button>
         </form>
+
+        <div className="mt-6 flex items-center gap-3" aria-hidden="true">
+          <div className="h-px flex-1 bg-line" />
+          <span className="text-xs font-medium text-zinc-400 dark:text-zinc-500">or</span>
+          <div className="h-px flex-1 bg-line" />
+        </div>
+
+        <div className="mt-4">
+          <GoogleSignInButton />
+        </div>
 
         <p className="mt-6 text-center text-sm text-zinc-600 dark:text-zinc-400">
           Don&apos;t have an account?{" "}
