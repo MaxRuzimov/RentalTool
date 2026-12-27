@@ -172,7 +172,7 @@ export default function MessagesNavLink({
         Messages
         {unreadCount > 0 && (
           <span
-            className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground"
+            className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground ring-2 ring-background"
             aria-label={`${unreadCount} unread message${unreadCount === 1 ? "" : "s"}`}
           >
             {unreadCount > 99 ? "99+" : unreadCount}
@@ -185,9 +185,9 @@ export default function MessagesNavLink({
           href={`/messages/${toast.conversationId}`}
           onClick={() => setToast(null)}
           role="status"
-          className="fixed bottom-4 right-4 z-50 flex w-72 flex-col gap-0.5 rounded-xl border border-line bg-surface p-3 shadow-lg transition-colors hover:border-primary/40"
+          className="animate-toast-in fixed bottom-4 right-4 z-50 flex w-72 flex-col gap-0.5 rounded-[1.75rem] bg-surface/90 p-4 backdrop-blur-md shadow-[0_8px_24px_-4px_rgba(0,0,0,0.16)] transition-colors hover:bg-surface"
         >
-          <span className="text-sm font-medium text-foreground">
+          <span className="font-display text-sm font-bold text-foreground">
             New message from {toast.senderName}
           </span>
           <span className="truncate text-xs text-zinc-500 dark:text-zinc-400">{toast.preview}</span>

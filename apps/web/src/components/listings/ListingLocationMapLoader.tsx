@@ -13,7 +13,7 @@ import dynamic from "next/dynamic";
  */
 const ListingLocationMap = dynamic(() => import("./ListingLocationMap"), {
   ssr: false,
-  loading: () => <div className="h-64 w-full rounded-2xl border border-line bg-surface-muted" />,
+  loading: () => <div className="h-64 w-full rounded-[1.75rem] bg-surface-muted" />,
 });
 
 export default function ListingLocationMapLoader({

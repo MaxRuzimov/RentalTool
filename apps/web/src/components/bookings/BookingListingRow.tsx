@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import ImagePlaceholder from "@/components/listings/ImagePlaceholder";
+import { categoryIcon } from "@/lib/listings/categoryIcons";
 import StatusBadge from "./StatusBadge";
 import { dayCount, estimatePrice, formatDateRange, formatMoney } from "@/lib/bookings/pricing";
 
@@ -19,6 +20,7 @@ export default function BookingListingRow({
   endDate,
   priceAmount,
   priceUnit,
+  category,
   status,
   topLabel,
   actions,
@@ -31,6 +33,9 @@ export default function BookingListingRow({
   endDate: string;
   priceAmount: number;
   priceUnit: string;
+  /** Optional — older/other call sites may not have it on hand; falls back
+   * to ImagePlaceholder's own generic-wrench default when omitted. */
+  category?: string;
   status: string;
   topLabel?: string;
   actions?: ReactNode;
@@ -40,14 +45,18 @@ export default function BookingListingRow({
   const estimate = estimatePrice(priceAmount, priceUnit, days);
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 sm:flex-row sm:items-start sm:gap-4">
+    <div className="flex flex-col gap-3 rounded-[1.75rem] bg-surface p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06),0_8px_24px_-4px_rgba(0,0,0,0.08)] sm:flex-row sm:items-start sm:gap-4">
       <div className="flex gap-4 sm:contents">
         <Link href={`/listings/${listingId}`} className="shrink-0">
           {coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={coverUrl} alt="" className="h-20 w-20 rounded-lg object-cover" />
+            <img src={coverUrl} alt="" className="h-20 w-20 rounded-2xl object-cover" />
           ) : (
-            <ImagePlaceholder className="h-20 w-20 rounded-lg" />
+            <ImagePlaceholder
+              icon={category ? categoryIcon(category) : undefined}
+              className="h-20 w-20 rounded-2xl"
+              iconClassName="h-8 w-8"
+            />
           )}
         </Link>
 

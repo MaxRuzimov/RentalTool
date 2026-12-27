@@ -7,7 +7,7 @@ import Spinner from "@/components/ui/Spinner";
 import { createReview, type ReviewActionState } from "@/app/reviews/actions";
 
 const PRIMARY_BUTTON =
-  "flex h-10 items-center justify-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:bg-primary-active disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "flex h-10 items-center justify-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition-all duration-200 hover:brightness-110 active:scale-[0.97] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const MAX_COMMENT_LENGTH = 500;
 
@@ -64,7 +64,7 @@ export default function ReviewForm({
   }
 
   return (
-    <div className="mt-2 rounded-2xl border border-line bg-surface p-4">
+    <div className="mt-2 rounded-[1.75rem] bg-surface p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06),0_8px_24px_-4px_rgba(0,0,0,0.08)]">
       <h3 className="text-sm font-semibold text-foreground">Rate this rental</h3>
 
       <div className="mt-2">
@@ -78,7 +78,7 @@ export default function ReviewForm({
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           placeholder="Optional — share how the rental went (max 500 characters)."
-          className="w-full rounded-lg border border-line bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-zinc-400 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 dark:placeholder:text-zinc-500"
+          className="w-full rounded-2xl border border-line bg-surface/60 backdrop-blur-sm px-4 py-2.5 text-sm text-foreground placeholder:text-zinc-400 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 dark:placeholder:text-zinc-500"
         />
         <span className="self-end text-xs text-zinc-500 dark:text-zinc-400">
           {comment.length}/{MAX_COMMENT_LENGTH}

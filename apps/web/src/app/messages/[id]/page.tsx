@@ -79,11 +79,11 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
           <img
             src={otherProfile.avatar_url}
             alt=""
-            className="h-10 w-10 shrink-0 rounded-full object-cover"
+            className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-background"
           />
         ) : null}
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             {otherProfile?.full_name || "A RentalTool user"}
           </h1>
           <Link

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { categoryLabel, formatPrice } from "@/lib/listings/categories";
+import { categoryIcon } from "@/lib/listings/categoryIcons";
 import { deleteListing } from "@/app/listings/actions";
 import ImagePlaceholder from "./ImagePlaceholder";
 import type { ListingCardData } from "./ListingCard";
@@ -25,7 +26,7 @@ export default function MyListingCard({ listing }: { listing: ListingCardData })
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:gap-4">
+    <div className="flex flex-col gap-3 rounded-[1.75rem] bg-surface p-4 shadow-[0_1px_3px_rgba(0,0,0,0.06),0_8px_24px_-4px_rgba(0,0,0,0.08)] sm:flex-row sm:items-center sm:gap-4">
       <div className="flex gap-4 sm:contents">
         <Link href={`/listings/${listing.id}`} className="shrink-0">
           {listing.coverUrl ? (
@@ -33,10 +34,14 @@ export default function MyListingCard({ listing }: { listing: ListingCardData })
             <img
               src={listing.coverUrl}
               alt=""
-              className="h-20 w-20 rounded-lg object-cover"
+              className="h-20 w-20 rounded-2xl object-cover"
             />
           ) : (
-            <ImagePlaceholder className="h-20 w-20 rounded-lg" />
+            <ImagePlaceholder
+              icon={categoryIcon(listing.category)}
+              className="h-20 w-20 rounded-2xl"
+              iconClassName="h-8 w-8"
+            />
           )}
         </Link>
 

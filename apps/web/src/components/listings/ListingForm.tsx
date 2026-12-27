@@ -308,9 +308,12 @@ export default function ListingForm({
   }
 
   return (
-    <div className="flex flex-1 items-center justify-center bg-surface-muted px-4 py-16">
-      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+    <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-gradient-to-br from-primary/15 via-surface-muted to-accent/10 px-4 py-16">
+      <div className="pointer-events-none absolute -top-16 -left-16 h-64 w-64 rounded-full bg-primary/20 blur-3xl" aria-hidden="true" />
+      <div className="pointer-events-none absolute -bottom-16 -right-16 h-64 w-64 rounded-full bg-accent/20 blur-3xl" aria-hidden="true" />
+
+      <div className="relative w-full max-w-md rounded-[1.75rem] bg-surface/80 p-8 backdrop-blur-md shadow-[0_1px_3px_rgba(0,0,0,0.06),0_8px_24px_-4px_rgba(0,0,0,0.08)]">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           {mode === "create" ? "List a tool" : "Edit listing"}
         </h1>
 
@@ -327,7 +330,7 @@ export default function ListingForm({
               maxLength={100}
               defaultValue={values.title}
               placeholder="e.g. DeWalt 20V Cordless Drill"
-              className="w-full rounded-lg border border-line bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-zinc-400 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 dark:placeholder:text-zinc-500"
+              className="w-full rounded-2xl border border-line bg-surface/60 backdrop-blur-sm px-4 py-2.5 text-sm text-foreground placeholder:text-zinc-400 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 dark:placeholder:text-zinc-500"
             />
           </div>
 
@@ -343,7 +346,7 @@ export default function ListingForm({
               rows={6}
               defaultValue={values.description}
               placeholder="Condition, accessories included, pickup instructions…"
-              className="w-full rounded-lg border border-line bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-zinc-400 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 dark:placeholder:text-zinc-500"
+              className="w-full rounded-2xl border border-line bg-surface/60 backdrop-blur-sm px-4 py-2.5 text-sm text-foreground placeholder:text-zinc-400 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 dark:placeholder:text-zinc-500"
             />
           </div>
 
@@ -356,7 +359,7 @@ export default function ListingForm({
               name="category"
               required
               defaultValue={values.category}
-              className="w-full rounded-lg border border-line bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-zinc-400 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 dark:placeholder:text-zinc-500"
+              className="w-full rounded-2xl border border-line bg-surface/60 backdrop-blur-sm px-4 py-2.5 text-sm text-foreground placeholder:text-zinc-400 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 dark:placeholder:text-zinc-500"
             >
               <option value="" disabled>
                 Select a category
@@ -374,7 +377,7 @@ export default function ListingForm({
               <label htmlFor="price_amount" className="text-sm font-medium text-foreground">
                 Price
               </label>
-              <div className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 outline-none focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+              <div className="flex items-center gap-2 rounded-2xl border border-line bg-surface/60 backdrop-blur-sm px-4 py-2.5 outline-none focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
                 <span className="text-sm text-zinc-500 dark:text-zinc-400">$</span>
                 <input
                   id="price_amount"
@@ -398,7 +401,7 @@ export default function ListingForm({
                 name="price_unit"
                 required
                 defaultValue={values.price_unit}
-                className="w-full rounded-lg border border-line bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-zinc-400 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 dark:placeholder:text-zinc-500"
+                className="w-full rounded-2xl border border-line bg-surface/60 backdrop-blur-sm px-4 py-2.5 text-sm text-foreground placeholder:text-zinc-400 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 dark:placeholder:text-zinc-500"
               >
                 {PRICE_UNITS.map((u) => (
                   <option key={u.value} value={u.value}>
@@ -431,8 +434,8 @@ export default function ListingForm({
 
             <div className="flex flex-col gap-2 sm:flex-row">
               <label
-                className={`flex h-24 flex-1 cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-line-strong text-sm text-zinc-500 dark:text-zinc-400 ${
-                  atCap ? "pointer-events-none opacity-50" : "hover:border-primary"
+                className={`flex h-24 flex-1 cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-line bg-surface-muted/60 text-sm text-zinc-500 dark:text-zinc-400 ${
+                  atCap ? "pointer-events-none opacity-50" : "hover:border-primary hover:bg-primary/5"
                 }`}
               >
                 {atCap ? "Maximum 6 photos." : "Take photo"}
@@ -449,8 +452,8 @@ export default function ListingForm({
               </label>
 
               <label
-                className={`flex h-24 flex-1 cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-line-strong text-sm text-zinc-500 dark:text-zinc-400 ${
-                  atCap ? "pointer-events-none opacity-50" : "hover:border-primary"
+                className={`flex h-24 flex-1 cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-line bg-surface-muted/60 text-sm text-zinc-500 dark:text-zinc-400 ${
+                  atCap ? "pointer-events-none opacity-50" : "hover:border-primary hover:bg-primary/5"
                 }`}
               >
                 {atCap ? "Maximum 6 photos." : "Choose from gallery"}
@@ -522,8 +525,8 @@ export default function ListingForm({
               </div>
             ) : (
               <label
-                className={`flex h-24 w-full cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-line-strong text-sm text-zinc-500 dark:text-zinc-400 ${
-                  checkingVideo ? "pointer-events-none opacity-50" : "hover:border-primary"
+                className={`flex h-24 w-full cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-line bg-surface-muted/60 text-sm text-zinc-500 dark:text-zinc-400 ${
+                  checkingVideo ? "pointer-events-none opacity-50" : "hover:border-primary hover:bg-primary/5"
                 }`}
               >
                 {checkingVideo ? "Checking video…" : "Add video"}
@@ -555,7 +558,7 @@ export default function ListingForm({
           <button
             type="submit"
             disabled={submitting}
-            className="mt-2 flex h-11 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:bg-primary-active disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="mt-2 flex h-11 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-all duration-200 hover:brightness-110 active:scale-[0.97] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             {submitting && <Spinner className="mr-2 h-4 w-4" />}
             {mode === "create"

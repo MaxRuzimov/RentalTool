@@ -14,7 +14,7 @@ import dynamic from "next/dynamic";
  */
 const ListingsMapView = dynamic(() => import("./ListingsMapView"), {
   ssr: false,
-  loading: () => <div className="h-[60vh] w-full rounded-2xl border border-line bg-surface-muted" />,
+  loading: () => <div className="h-[60vh] w-full rounded-[1.75rem] bg-surface-muted" />,
 });
 
 type ListingMapPin = {

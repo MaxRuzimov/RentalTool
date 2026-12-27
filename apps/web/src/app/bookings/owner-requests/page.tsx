@@ -18,7 +18,13 @@ type BookingRow = {
   start_date: string;
   end_date: string;
   status: string;
-  listings: { title: string; price_amount: number; price_unit: string; owner_id: string } | null;
+  listings: {
+    title: string;
+    price_amount: number;
+    price_unit: string;
+    category: string;
+    owner_id: string;
+  } | null;
 };
 
 // Route protection (spec §6): server-side redirect, same pattern as
@@ -41,7 +47,7 @@ export default async function OwnerRequestsPage() {
   const { data: bookingsData } = await supabase
     .from("bookings")
     .select(
-      "id, listing_id, renter_id, start_date, end_date, status, listings!inner(title, price_amount, price_unit, owner_id)",
+      "id, listing_id, renter_id, start_date, end_date, status, listings!inner(title, price_amount, price_unit, category, owner_id)",
     )
     .eq("listings.owner_id", user.id)
     .order("created_at", { ascending: false });
@@ -117,6 +123,7 @@ export default async function OwnerRequestsPage() {
         endDate={booking.end_date}
         priceAmount={listing.price_amount}
         priceUnit={listing.price_unit}
+        category={listing.category}
         status={booking.status}
         topLabel={topLabel}
         actions={actions}
@@ -131,7 +138,7 @@ export default async function OwnerRequestsPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
-      <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Requests to me</h1>
+      <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Requests to me</h1>
 
       <div className="mt-3 text-sm font-medium">
         <Link

@@ -133,7 +133,7 @@ export default function MessageThread({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex min-h-[20rem] flex-1 flex-col gap-2 overflow-y-auto rounded-2xl border border-line bg-surface p-4">
+      <div className="flex min-h-[20rem] flex-1 flex-col gap-2 overflow-y-auto rounded-[1.75rem] bg-surface/60 p-4 backdrop-blur-sm">
         {messages.length === 0 ? (
           <p className="m-auto text-sm text-zinc-500 dark:text-zinc-400">
             No messages yet — say hello.
@@ -182,12 +182,12 @@ export default function MessageThread({
           rows={2}
           placeholder="Write a message…"
           aria-label="Message"
-          className="w-full flex-1 resize-none rounded-lg border border-line bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-zinc-400 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 dark:placeholder:text-zinc-500"
+          className="w-full flex-1 resize-none rounded-2xl border border-line bg-surface/60 backdrop-blur-sm px-4 py-2.5 text-sm text-foreground placeholder:text-zinc-400 outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 dark:placeholder:text-zinc-500"
         />
         <button
           type="submit"
           disabled={sending || !body.trim() || body.length > MAX_BODY_LENGTH}
-          className="flex h-10 shrink-0 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:bg-primary-active disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="flex h-10 shrink-0 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-all duration-200 hover:brightness-110 active:scale-[0.97] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           {sending && <Spinner className="mr-2 h-4 w-4" />}
           {sending ? "Sending…" : "Send"}

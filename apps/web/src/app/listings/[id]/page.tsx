@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signImageUrls, signVideoUrl } from "@/lib/listings/storage";
 import { categoryLabel, formatPrice } from "@/lib/listings/categories";
+import { categoryIcon } from "@/lib/listings/categoryIcons";
 import ImagePlaceholder from "@/components/listings/ImagePlaceholder";
 import OwnerAvatar from "@/components/listings/OwnerAvatar";
 import ListingLocationMapLoader from "@/components/listings/ListingLocationMapLoader";
@@ -144,30 +145,43 @@ export default async function ListingDetailPage({
         </p>
       )}
 
-      {photoUrls.length > 0 ? (
-        <div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+      <div className="relative">
+        {photoUrls.length > 0 ? (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={photoUrls[0]}
             alt=""
-            className="aspect-video w-full rounded-2xl object-cover"
+            className="aspect-video w-full rounded-[1.75rem] object-cover"
           />
-          {photoUrls.length > 1 && (
-            <div className="mt-2 flex gap-2 overflow-x-auto">
-              {photoUrls.slice(1).map((url) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={url}
-                  src={url}
-                  alt=""
-                  className="h-20 w-20 shrink-0 rounded-lg object-cover"
-                />
-              ))}
-            </div>
-          )}
+        ) : (
+          <ImagePlaceholder
+            icon={categoryIcon(listing.category)}
+            className="aspect-video w-full rounded-[1.75rem]"
+          />
+        )}
+
+        {/* Concept B "Signal" §B.3/§B.7: the average-star-rating as a
+            circular medallion that breaks out of the hero image's own
+            bottom edge — same "ring-4 ring-background" overlap language as
+            the browse card's price medallion, rather than plain inline
+            stars+text. */}
+        {reviewCount > 0 && (
+          <div className="absolute -bottom-4 left-6 flex h-14 w-14 flex-col items-center justify-center rounded-full bg-surface text-foreground ring-4 ring-background shadow-md">
+            <span className="font-display text-sm font-bold leading-none">{averageRating.toFixed(1)}</span>
+            <span className="scale-[0.55]">
+              <StarRating rating={averageRating} size="sm" />
+            </span>
+          </div>
+        )}
+      </div>
+
+      {photoUrls.length > 1 && (
+        <div className="mt-2 flex gap-2 overflow-x-auto">
+          {photoUrls.slice(1).map((url) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={url} src={url} alt="" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
+          ))}
         </div>
-      ) : (
-        <ImagePlaceholder className="aspect-video w-full rounded-2xl" />
       )}
 
       {videoUrl && (
@@ -175,12 +189,14 @@ export default async function ListingDetailPage({
           controls
           preload="metadata"
           src={videoUrl}
-          className="mt-4 aspect-video w-full rounded-2xl bg-black"
+          className="mt-4 aspect-video w-full rounded-[1.75rem] bg-black"
         />
       )}
 
-      <div className="mt-6 flex items-start justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{listing.title}</h1>
+      <div className={`flex items-start justify-between gap-4 ${reviewCount > 0 ? "mt-8" : "mt-6"}`}>
+        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          {listing.title}
+        </h1>
         {isOwner && (
           <Link
             href={`/listings/${listing.id}/edit`}
@@ -191,29 +207,28 @@ export default async function ListingDetailPage({
         )}
       </div>
 
-      <p className="mt-1 text-lg font-medium text-foreground">
-        {formatPrice(listing.price_amount, listing.price_unit)}
-      </p>
       <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
         {categoryLabel(listing.category)} · {listing.location}
       </p>
 
-      {reviewCount > 0 ? (
-        <div className="mt-1 flex items-center gap-1.5">
-          <StarRating rating={averageRating} size="sm" />
-          <span className="text-sm text-foreground">
-            {averageRating.toFixed(1)} ({reviewCount} review{reviewCount === 1 ? "" : "s"})
-          </span>
-        </div>
-      ) : (
+      {reviewCount === 0 && (
         <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">No reviews yet</p>
       )}
+
+      {/* Concept B §B.7: a soft gradient-tint band, not a hard solid block —
+          "glass over gradient" language, consistent with the rest of this
+          concept's color usage (§B.2). */}
+      <div className="mt-4 rounded-2xl bg-gradient-to-r from-primary/10 to-transparent px-5 py-4">
+        <p className="font-display text-2xl font-bold text-foreground">
+          {formatPrice(listing.price_amount, listing.price_unit)}
+        </p>
+      </div>
 
       <h2 className="mt-6 text-lg font-semibold text-foreground">Description</h2>
       <p className="mt-2 whitespace-pre-line text-sm text-foreground">{listing.description}</p>
 
       {listing.lat != null && listing.lng != null && (
-        <div className="mt-8 border-t border-line-strong pt-6">
+        <div className="mt-8 rounded-[1.75rem] bg-surface/70 p-6 backdrop-blur-md shadow-sm">
           <h2 className="text-lg font-semibold text-foreground">Location</h2>
           <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
             Approximate area shown for privacy — message the owner for exact pickup details.
@@ -229,7 +244,7 @@ export default async function ListingDetailPage({
         </div>
       )}
 
-      <div className="mt-8 border-t border-line-strong pt-6">
+      <div className="mt-8 rounded-[1.75rem] bg-surface/70 p-6 backdrop-blur-md shadow-sm">
         <h2 className="text-lg font-semibold text-foreground">Owner</h2>
         <div className="mt-3 flex items-center gap-3">
           {owner?.avatar_url ? <OwnerAvatar url={owner.avatar_url} /> : null}
@@ -251,7 +266,7 @@ export default async function ListingDetailPage({
           <form action={startConversation.bind(null, listing.id)} className="mt-3">
             <button
               type="submit"
-              className="inline-flex items-center justify-center rounded-full border border-line px-6 text-sm font-medium text-foreground transition-colors hover:border-transparent hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background h-10"
+              className="inline-flex items-center justify-center rounded-full border border-line bg-surface/70 backdrop-blur-md px-6 text-sm font-medium text-foreground transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background h-10"
             >
               Message {owner?.full_name || "the owner"}
             </button>

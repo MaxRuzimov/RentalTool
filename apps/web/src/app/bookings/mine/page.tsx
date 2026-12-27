@@ -11,7 +11,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import { todayISODate } from "@/lib/bookings/pricing";
 
 const BROWSE_BUTTON =
-  "flex h-10 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "flex h-10 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-all duration-200 hover:brightness-110 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 type BookingRow = {
   id: string;
@@ -19,7 +19,7 @@ type BookingRow = {
   start_date: string;
   end_date: string;
   status: string;
-  listings: { title: string; price_amount: number; price_unit: string } | null;
+  listings: { title: string; price_amount: number; price_unit: string; category: string } | null;
 };
 
 // Route protection (spec §5): server-side redirect, same pattern as
@@ -42,7 +42,9 @@ export default async function MyBookingsPage({
 
   const { data: bookingsData } = await supabase
     .from("bookings")
-    .select("id, listing_id, start_date, end_date, status, listings(title, price_amount, price_unit)")
+    .select(
+      "id, listing_id, start_date, end_date, status, listings(title, price_amount, price_unit, category)",
+    )
     .eq("renter_id", user.id)
     .order("created_at", { ascending: false });
 
@@ -93,7 +95,7 @@ export default async function MyBookingsPage({
 
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
-      <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">My bookings</h1>
+      <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">My bookings</h1>
 
       <div className="mt-3 text-sm font-medium">
         <span className="font-bold text-foreground">My requests</span>
@@ -107,7 +109,7 @@ export default async function MyBookingsPage({
       </div>
 
       {requestSent && (
-        <p className="mt-6 rounded-lg bg-success-bg px-4 py-3 text-sm text-success-foreground">
+        <p className="mt-6 rounded-2xl bg-success-bg px-4 py-3 text-sm text-success-foreground">
           Request sent! The owner will respond soon.
         </p>
       )}
@@ -158,6 +160,7 @@ export default async function MyBookingsPage({
                 endDate={booking.end_date}
                 priceAmount={listing.price_amount}
                 priceUnit={listing.price_unit}
+                category={listing.category}
                 status={booking.status}
                 actions={canCancel ? <CancelBookingButton bookingId={booking.id} /> : undefined}
                 contact={

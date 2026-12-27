@@ -31,7 +31,7 @@ export default function GlobalErrorBoundary({
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-surface-muted px-4 py-16 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+      <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
         Something went wrong
       </h1>
       <p className="max-w-sm text-sm text-zinc-600 dark:text-zinc-400">
@@ -42,7 +42,7 @@ export default function GlobalErrorBoundary({
         <button
           type="button"
           onClick={() => reset()}
-          className="flex h-10 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover active:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="flex h-10 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-all duration-200 hover:brightness-110 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           Try again
         </button>
