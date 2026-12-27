@@ -40,11 +40,18 @@ export default function ListingCard({ listing }: { listing: ListingCardData }) {
         aria-hidden="true"
       >
         <span className="font-display text-xs font-bold leading-none">{amount}</span>
-        <span className="text-[8px] font-medium leading-none">/{unit}</span>
+        <span className="text-[9px] font-medium leading-none">/{unit}</span>
       </div>
 
       <div className="flex flex-col gap-1 pb-6 pt-4 px-4">
         <h3 className="truncate text-sm font-semibold text-foreground">{listing.title}</h3>
+        {/* The medallion above is `aria-hidden` (it's a decorative, animated
+            badge, not the primary way this price is conveyed) — this keeps
+            the price announced to screen readers without a visible
+            duplicate, so removing/hiding the medallion never drops price
+            info from the accessibility tree (spec §0's unchanged-a11y
+            baseline). */}
+        <p className="sr-only">{formatPrice(listing.price_amount, listing.price_unit)}</p>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">{listing.location}</p>
         <p className="text-xs text-zinc-400 dark:text-zinc-500">
           {categoryLabel(listing.category)}

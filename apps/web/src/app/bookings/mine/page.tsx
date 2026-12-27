@@ -19,7 +19,7 @@ type BookingRow = {
   start_date: string;
   end_date: string;
   status: string;
-  listings: { title: string; price_amount: number; price_unit: string } | null;
+  listings: { title: string; price_amount: number; price_unit: string; category: string } | null;
 };
 
 // Route protection (spec §5): server-side redirect, same pattern as
@@ -42,7 +42,9 @@ export default async function MyBookingsPage({
 
   const { data: bookingsData } = await supabase
     .from("bookings")
-    .select("id, listing_id, start_date, end_date, status, listings(title, price_amount, price_unit)")
+    .select(
+      "id, listing_id, start_date, end_date, status, listings(title, price_amount, price_unit, category)",
+    )
     .eq("renter_id", user.id)
     .order("created_at", { ascending: false });
 
@@ -158,6 +160,7 @@ export default async function MyBookingsPage({
                 endDate={booking.end_date}
                 priceAmount={listing.price_amount}
                 priceUnit={listing.price_unit}
+                category={listing.category}
                 status={booking.status}
                 actions={canCancel ? <CancelBookingButton bookingId={booking.id} /> : undefined}
                 contact={
