@@ -9,14 +9,19 @@ export default async function LoginPage({
   // Next.js gives a string[] for a repeated query param (?redirectTo=a&redirectTo=b),
   // not just a string — guard the type before it reaches safeRedirectTarget's
   // string-only checks in LoginForm.
-  searchParams: Promise<{ redirectTo?: string | string[]; confirmError?: string }>;
+  searchParams: Promise<{
+    redirectTo?: string | string[];
+    confirmError?: string;
+    error?: string;
+  }>;
 }) {
-  const { redirectTo, confirmError } = await searchParams;
+  const { redirectTo, confirmError, error } = await searchParams;
 
   return (
     <LoginForm
       redirectTo={typeof redirectTo === "string" ? redirectTo : undefined}
       confirmError={Boolean(confirmError)}
+      oauthError={error === "oauth"}
     />
   );
 }

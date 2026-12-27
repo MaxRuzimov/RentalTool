@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Spinner from "@/components/ui/Spinner";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 
 // No `searchParams` needed here, so this page is a Client Component
 // directly (unlike /login, which needs the server-provided `redirectTo`
@@ -195,6 +196,20 @@ export default function SignupPage() {
               {submitting ? "Signing up…" : "Sign up"}
             </button>
           </form>
+        )}
+
+        {!confirmationPending && (
+          <>
+            <div className="mt-6 flex items-center gap-3" aria-hidden="true">
+              <div className="h-px flex-1 bg-line" />
+              <span className="text-xs font-medium text-zinc-400 dark:text-zinc-500">or</span>
+              <div className="h-px flex-1 bg-line" />
+            </div>
+
+            <div className="mt-4">
+              <GoogleSignInButton />
+            </div>
+          </>
         )}
 
         <p className="mt-6 text-center text-sm text-zinc-600 dark:text-zinc-400">
