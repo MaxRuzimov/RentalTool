@@ -5,6 +5,7 @@ import { signImageUrls, signVideoUrl } from "@/lib/listings/storage";
 import { categoryLabel, formatPrice } from "@/lib/listings/categories";
 import { categoryIcon } from "@/lib/listings/categoryIcons";
 import ImagePlaceholder from "@/components/listings/ImagePlaceholder";
+import FavoriteButton from "@/components/listings/FavoriteButton";
 import OwnerAvatar from "@/components/listings/OwnerAvatar";
 import ListingLocationMapLoader from "@/components/listings/ListingLocationMapLoader";
 import RequestToRentForm from "@/components/bookings/RequestToRentForm";
@@ -76,6 +77,21 @@ export default async function ListingDetailPage({
     .maybeSingle();
 
   const isOwner = user?.id === listing.owner_id;
+
+  // Favorites feature: whether the current viewer has already saved this
+  // listing — only queried for a logged-in non-owner (mirrors the heart's
+  // own owner-hiding decision below; no point asking for the owner's own
+  // favorite state since the heart never renders for them).
+  let isFavorited = false;
+  if (user && !isOwner) {
+    const { data: favoriteRow } = await supabase
+      .from("favorites")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .eq("listing_id", id)
+      .maybeSingle();
+    isFavorited = Boolean(favoriteRow);
+  }
 
   // M15 (spec §2.3): approved-booking date ranges for the "Unavailable
   // dates" callout + client-side overlap validation in RequestToRentForm.
@@ -197,14 +213,28 @@ export default async function ListingDetailPage({
         <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           {listing.title}
         </h1>
-        {isOwner && (
-          <Link
-            href={`/listings/${listing.id}/edit`}
-            className="shrink-0 text-sm font-medium text-accent underline-offset-2 hover:underline hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm"
-          >
-            Edit listing
-          </Link>
-        )}
+        <div className="flex shrink-0 items-center gap-3">
+          {/* Never rendered for the listing's own owner — same
+              owner-hiding convention as the "Message owner" button below;
+              favoriting your own tool isn't a useful action. */}
+          {!isOwner && (
+            <FavoriteButton
+              listingId={listing.id}
+              initialFavorited={isFavorited}
+              loggedIn={Boolean(user)}
+              loginRedirectTo={`/listings/${listing.id}`}
+              variant="detail"
+            />
+          )}
+          {isOwner && (
+            <Link
+              href={`/listings/${listing.id}/edit`}
+              className="text-sm font-medium text-accent underline-offset-2 hover:underline hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm"
+            >
+              Edit listing
+            </Link>
+          )}
+        </div>
       </div>
 
       <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
