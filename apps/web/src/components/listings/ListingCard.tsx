@@ -36,11 +36,11 @@ export default function ListingCard({ listing }: { listing: ListingCardData }) {
       )}
 
       <div
-        className="absolute -bottom-4 right-4 flex h-14 w-14 flex-col items-center justify-center rounded-full bg-primary text-primary-foreground ring-4 ring-background shadow-md transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110"
+        className="absolute -bottom-4 right-4 flex h-14 w-14 flex-col items-center justify-center rounded-full bg-primary px-1 text-center text-primary-foreground ring-4 ring-background shadow-md transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110"
         aria-hidden="true"
       >
-        <span className="font-display text-sm font-bold leading-none">{amount}</span>
-        <span className="text-[9px] font-medium leading-none">/{unit}</span>
+        <span className="font-display text-xs font-bold leading-none">{amount}</span>
+        <span className="text-[8px] font-medium leading-none">/{unit}</span>
       </div>
 
       <div className="flex flex-col gap-1 pb-6 pt-4 px-4">

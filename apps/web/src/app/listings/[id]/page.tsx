@@ -168,7 +168,9 @@ export default async function ListingDetailPage({
         {reviewCount > 0 && (
           <div className="absolute -bottom-4 left-6 flex h-14 w-14 flex-col items-center justify-center rounded-full bg-surface text-foreground ring-4 ring-background shadow-md">
             <span className="font-display text-sm font-bold leading-none">{averageRating.toFixed(1)}</span>
-            <StarRating rating={averageRating} size="sm" />
+            <span className="scale-[0.55]">
+              <StarRating rating={averageRating} size="sm" />
+            </span>
           </div>
         )}
       </div>
