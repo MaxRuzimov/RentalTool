@@ -31,7 +31,7 @@ export default function GlobalErrorBoundary({
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-surface-muted px-4 py-16 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+      <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
         Something went wrong
       </h1>
       <p className="max-w-sm text-sm text-zinc-600 dark:text-zinc-400">

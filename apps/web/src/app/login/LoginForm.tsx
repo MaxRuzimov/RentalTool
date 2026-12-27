@@ -86,7 +86,7 @@ export default function LoginForm({
         <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Log in</h1>
 
         {confirmError && (
-          <p className="mt-6 rounded-lg bg-danger-bg px-4 py-3 text-sm text-danger-foreground">
+          <p className="mt-6 rounded-2xl bg-danger-bg px-4 py-3 text-sm text-danger-foreground">
             That confirmation link is invalid or has expired. If you already confirmed your
             account, just log in below — otherwise sign up again to get a new link.
           </p>

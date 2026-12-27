@@ -53,7 +53,7 @@ export default async function MyListingsPage() {
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
       <div className="mb-8 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">My listings</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">My listings</h1>
         <Link href="/listings/new" className={NEW_LISTING_BUTTON}>
           + New listing
         </Link>

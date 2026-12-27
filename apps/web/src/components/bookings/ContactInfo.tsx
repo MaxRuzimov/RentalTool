@@ -14,7 +14,7 @@ export default function ContactInfo({
   const name = fullName || "the other party";
 
   return (
-    <div className="mt-2 rounded-lg bg-success-bg px-3 py-2">
+    <div className="mt-2 rounded-2xl bg-gradient-to-r from-success/10 to-transparent px-3 py-2">
       <p className="text-sm font-semibold text-success-foreground">You&apos;re approved!</p>
       {phone ? (
         <p className="text-sm text-success-foreground">

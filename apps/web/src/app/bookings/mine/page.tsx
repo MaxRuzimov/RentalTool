@@ -93,7 +93,7 @@ export default async function MyBookingsPage({
 
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
-      <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">My bookings</h1>
+      <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">My bookings</h1>
 
       <div className="mt-3 text-sm font-medium">
         <span className="font-bold text-foreground">My requests</span>
@@ -107,7 +107,7 @@ export default async function MyBookingsPage({
       </div>
 
       {requestSent && (
-        <p className="mt-6 rounded-lg bg-success-bg px-4 py-3 text-sm text-success-foreground">
+        <p className="mt-6 rounded-2xl bg-success-bg px-4 py-3 text-sm text-success-foreground">
           Request sent! The owner will respond soon.
         </p>
       )}

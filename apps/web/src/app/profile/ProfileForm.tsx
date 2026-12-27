@@ -56,7 +56,7 @@ export default function ProfileForm({
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Signed in as {email}</p>
 
         {justConfirmed && (
-          <p className="mt-6 rounded-lg bg-success-bg px-4 py-3 text-sm text-success-foreground">
+          <p className="mt-6 rounded-2xl bg-success-bg px-4 py-3 text-sm text-success-foreground">
             Email confirmed — you&apos;re all set. Feel free to fill in the rest of your profile
             below.
           </p>
@@ -141,10 +141,10 @@ export default function ProfileForm({
           </div>
 
           {state.status === "error" && (
-            <p className="rounded-lg bg-danger-bg px-4 py-3 text-sm text-danger-foreground">{state.message}</p>
+            <p className="rounded-2xl bg-danger-bg px-4 py-3 text-sm text-danger-foreground">{state.message}</p>
           )}
           {state.status === "success" && (
-            <p className="rounded-lg bg-success-bg px-4 py-3 text-sm text-success-foreground">{state.message}</p>
+            <p className="rounded-2xl bg-success-bg px-4 py-3 text-sm text-success-foreground">{state.message}</p>
           )}
 
           <SaveButton />

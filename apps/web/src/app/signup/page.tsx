@@ -110,7 +110,7 @@ export default function SignupPage() {
         <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Sign up</h1>
 
         {confirmationPending ? (
-          <p className="mt-6 rounded-lg bg-success-bg px-4 py-3 text-sm text-success-foreground">
+          <p className="mt-6 rounded-2xl bg-success-bg px-4 py-3 text-sm text-success-foreground">
             Account created! Check your email and click the confirmation link to finish setting
             up your account.
           </p>

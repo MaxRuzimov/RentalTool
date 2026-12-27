@@ -83,7 +83,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
           />
         ) : null}
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             {otherProfile?.full_name || "A RentalTool user"}
           </h1>
           <Link

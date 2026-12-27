@@ -64,7 +64,7 @@ export default async function MessagesPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
-      <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Messages</h1>
+      <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Messages</h1>
 
       {conversations.length === 0 ? (
         <div className="mt-8">

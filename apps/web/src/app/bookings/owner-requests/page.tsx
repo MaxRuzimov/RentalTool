@@ -131,7 +131,7 @@ export default async function OwnerRequestsPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
-      <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Requests to me</h1>
+      <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Requests to me</h1>
 
       <div className="mt-3 text-sm font-medium">
         <Link
