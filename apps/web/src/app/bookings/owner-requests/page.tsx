@@ -138,17 +138,30 @@ export default async function OwnerRequestsPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
-      <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Requests to me</h1>
+      <div className="relative mb-6 overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-primary/15 via-surface-muted to-accent/10 px-4 py-6 sm:px-6 sm:py-8">
+        <div
+          className="pointer-events-none absolute -top-16 -left-10 h-56 w-56 rounded-full bg-primary/20 blur-3xl"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute -bottom-16 -right-10 h-56 w-56 rounded-full bg-accent/20 blur-3xl"
+          aria-hidden="true"
+        />
 
-      <div className="mt-3 text-sm font-medium">
-        <Link
-          href="/bookings/mine"
-          className="text-accent underline-offset-2 hover:underline hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm"
-        >
-          My requests
-        </Link>
-        <span className="mx-2 text-zinc-400">·</span>
-        <span className="font-bold text-foreground">Requests to me</span>
+        <h1 className="relative font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          Requests to me
+        </h1>
+
+        <div className="relative mt-3 text-sm font-medium">
+          <Link
+            href="/bookings/mine"
+            className="text-accent underline-offset-2 hover:underline hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm"
+          >
+            My requests
+          </Link>
+          <span className="mx-2 text-zinc-400">·</span>
+          <span className="font-bold text-foreground">Requests to me</span>
+        </div>
       </div>
 
       {bookings.length === 0 ? (

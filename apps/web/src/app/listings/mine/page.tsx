@@ -52,11 +52,24 @@ export default async function MyListingsPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
-      <div className="mb-8 flex items-center justify-between">
-        <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">My listings</h1>
-        <Link href="/listings/new" className={NEW_LISTING_BUTTON}>
-          + New listing
-        </Link>
+      <div className="relative mb-8 overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-primary/15 via-surface-muted to-accent/10 px-4 py-6 sm:px-6 sm:py-8">
+        <div
+          className="pointer-events-none absolute -top-16 -left-10 h-56 w-56 rounded-full bg-primary/20 blur-3xl"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute -bottom-16 -right-10 h-56 w-56 rounded-full bg-accent/20 blur-3xl"
+          aria-hidden="true"
+        />
+
+        <div className="relative flex items-center justify-between">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            My listings
+          </h1>
+          <Link href="/listings/new" className={NEW_LISTING_BUTTON}>
+            + New listing
+          </Link>
+        </div>
       </div>
 
       {cards.length === 0 ? (
