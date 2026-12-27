@@ -1,18 +1,23 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View, useColorScheme } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import BookingRow from "@/components/BookingRow";
 import BookingsSegmentedNav from "@/components/BookingsSegmentedNav";
 import CancelBookingButton from "@/components/CancelBookingButton";
 import ContactInfo from "@/components/ContactInfo";
+import EmptyState from "@/components/EmptyState";
 import LoggedOutGate from "@/components/LoggedOutGate";
 import PrimaryButton from "@/components/PrimaryButton";
 import ReviewRowSlot, { type ExistingReview } from "@/components/ReviewRowSlot";
+import TitleBand from "@/components/TitleBand";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { supabase } from "@/lib/supabase/client";
 import { signImageUrls } from "@/lib/listings/storage";
 import { todayISODate } from "@/lib/bookings/pricing";
-import { Colors, Spacing } from "@/constants/theme";
+import { Radius, Spacing, withAlpha } from "@/constants/theme";
+import { useThemeColors } from "@/hooks/use-theme-colors";
 
 type BookingRowData = {
   id: string;
@@ -20,19 +25,21 @@ type BookingRowData = {
   start_date: string;
   end_date: string;
   status: string;
-  listings: { title: string; price_amount: number; price_unit: string } | null;
+  listings: { title: string; category: string; price_amount: number; price_unit: string } | null;
 };
 
 /**
  * My bookings / renter view (spec §5.4) — port of
- * apps/web/src/app/bookings/mine/page.tsx.
+ * apps/web/src/app/bookings/mine/page.tsx. Concept B (M22): gradient-mesh
+ * title band, card-shell rows, approved-contact callout as a soft gradient
+ * band, and the "Request sent" banner as a matching gradient band.
  */
 export default function MyBookingsScreen() {
   const router = useRouter();
   const { requestSent } = useLocalSearchParams<{ requestSent?: string }>();
   const { user, loading: authLoading } = useAuth();
-  const scheme = useColorScheme();
-  const colors = scheme === "dark" ? Colors.dark : Colors.light;
+  const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -49,7 +56,7 @@ export default function MyBookingsScreen() {
 
     const { data: bookingsData } = await supabase
       .from("bookings")
-      .select("id, listing_id, start_date, end_date, status, listings(title, price_amount, price_unit)")
+      .select("id, listing_id, start_date, end_date, status, listings(title, category, price_amount, price_unit)")
       .eq("renter_id", user.id)
       .order("created_at", { ascending: false });
 
@@ -103,19 +110,19 @@ export default function MyBookingsScreen() {
   if (authLoading) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   if (!user) {
-    return <LoggedOutGate message="Log in to see your bookings." />;
+    return <LoggedOutGate message="Log in to see your bookings." icon="calendar-check-outline" />;
   }
 
   if (loading) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -127,21 +134,27 @@ export default function MyBookingsScreen() {
       <FlatList
         data={bookings}
         keyExtractor={(item) => item.id}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
-        contentContainerStyle={styles.listContent}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} />}
+        contentContainerStyle={[styles.listContent, { paddingTop: insets.top + Spacing.md }]}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.foreground }]}>My bookings</Text>
-            <BookingsSegmentedNav active="mine" />
+            <TitleBand title="My bookings">
+              <BookingsSegmentedNav active="mine" />
+            </TitleBand>
             {requestSent === "1" && !bannerDismissed && (
-              <View style={[styles.banner, { backgroundColor: scheme === "dark" ? "rgba(22,163,74,0.15)" : "#f0fdf4" }]}>
-                <Text style={{ color: colors.success, fontSize: 14, flex: 1 }}>
+              <LinearGradient
+                colors={[withAlpha(colors.success, 0.14), withAlpha(colors.success, 0)]}
+                start={{ x: 0, y: 0.5 }}
+                end={{ x: 1, y: 0.5 }}
+                style={styles.banner}
+              >
+                <Text accessibilityRole="alert" style={{ color: colors.successForeground, fontSize: 14, flex: 1 }}>
                   Request sent! The owner will respond soon.
                 </Text>
-                <Text style={{ color: colors.success, fontWeight: "600" }} onPress={() => setBannerDismissed(true)}>
-                  ×
-                </Text>
-              </View>
+                <Pressable onPress={() => setBannerDismissed(true)} hitSlop={10} accessibilityLabel="Dismiss">
+                  <Text style={{ color: colors.successForeground, fontWeight: "600", fontSize: 18 }}>×</Text>
+                </Pressable>
+              </LinearGradient>
             )}
           </View>
         }
@@ -159,6 +172,7 @@ export default function MyBookingsScreen() {
               <BookingRow
                 listingId={item.listing_id}
                 listingTitle={listing.title}
+                listingCategory={listing.category}
                 coverUrl={coverByListingId.get(item.listing_id) ?? null}
                 startDate={item.start_date}
                 endDate={item.end_date}
@@ -178,10 +192,9 @@ export default function MyBookingsScreen() {
           );
         }}
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Text style={{ color: colors.foreground }}>You haven&apos;t requested to rent anything yet.</Text>
+          <EmptyState icon="calendar-blank-outline" title={"You haven't requested to rent anything yet."}>
             <PrimaryButton title="Browse listings" onPress={() => router.push("/browse")} />
-          </View>
+          </EmptyState>
         }
       />
     </View>
@@ -191,17 +204,15 @@ export default function MyBookingsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  listContent: { padding: Spacing.lg, gap: Spacing.md },
-  header: { gap: Spacing.md, marginBottom: Spacing.sm },
-  title: { fontSize: 22, fontWeight: "600" },
+  listContent: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxl * 2 },
+  header: { gap: Spacing.md, marginBottom: Spacing.lg },
   banner: {
-    borderRadius: 8,
+    borderRadius: Radius.inner,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.sm,
   },
-  rowWrapper: { marginBottom: Spacing.md },
-  empty: { alignItems: "center", gap: Spacing.lg, paddingVertical: Spacing.xl * 2 },
+  rowWrapper: { marginBottom: Spacing.lg },
 });

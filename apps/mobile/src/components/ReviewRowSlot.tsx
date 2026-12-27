@@ -1,7 +1,9 @@
 import { useRouter } from "expo-router";
-import { Text, View, useColorScheme } from "react-native";
+import { Text, View } from "react-native";
+import PrimaryButton from "@/components/PrimaryButton";
 import StarRating from "@/components/StarRating";
-import { Colors, Spacing } from "@/constants/theme";
+import { Spacing } from "@/constants/theme";
+import { useThemeColors } from "@/hooks/use-theme-colors";
 
 export type ExistingReview = { rating: number; comment: string | null };
 
@@ -21,8 +23,7 @@ export default function ReviewRowSlot({
   review: ExistingReview | null;
 }) {
   const router = useRouter();
-  const scheme = useColorScheme();
-  const colors = scheme === "dark" ? Colors.dark : Colors.light;
+  const colors = useThemeColors();
 
   if (review) {
     return (
@@ -41,11 +42,12 @@ export default function ReviewRowSlot({
   }
 
   return (
-    <Text
-      style={{ color: colors.foreground, fontSize: 14, fontWeight: "600" }}
+    <PrimaryButton
+      size="sm"
+      variant="outline"
+      title="Leave a review"
+      style={{ alignSelf: "flex-start" }}
       onPress={() => router.push({ pathname: "/review/[bookingId]", params: { bookingId } })}
-    >
-      Leave a review
-    </Text>
+    />
   );
 }

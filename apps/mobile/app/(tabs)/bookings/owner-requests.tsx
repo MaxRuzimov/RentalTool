@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View, useColorScheme } from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ApproveDeclineButtons from "@/components/ApproveDeclineButtons";
 import BookingRow from "@/components/BookingRow";
 import BookingsSegmentedNav from "@/components/BookingsSegmentedNav";
 import CancelBookingButton from "@/components/CancelBookingButton";
 import ContactInfo from "@/components/ContactInfo";
+import EmptyState from "@/components/EmptyState";
 import LoggedOutGate from "@/components/LoggedOutGate";
+import TitleBand from "@/components/TitleBand";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { supabase } from "@/lib/supabase/client";
 import { signImageUrls } from "@/lib/listings/storage";
-import { Colors, Spacing } from "@/constants/theme";
+import { Spacing, Type } from "@/constants/theme";
+import { useThemeColors } from "@/hooks/use-theme-colors";
 
 type BookingRowData = {
   id: string;
@@ -18,7 +22,7 @@ type BookingRowData = {
   start_date: string;
   end_date: string;
   status: string;
-  listings: { title: string; price_amount: number; price_unit: string; owner_id: string } | null;
+  listings: { title: string; category: string; price_amount: number; price_unit: string; owner_id: string } | null;
 };
 
 /**
@@ -28,8 +32,8 @@ type BookingRowData = {
  */
 export default function OwnerRequestsScreen() {
   const { user, loading: authLoading } = useAuth();
-  const scheme = useColorScheme();
-  const colors = scheme === "dark" ? Colors.dark : Colors.light;
+  const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -46,7 +50,7 @@ export default function OwnerRequestsScreen() {
     const { data: bookingsData } = await supabase
       .from("bookings")
       .select(
-        "id, listing_id, renter_id, start_date, end_date, status, listings!inner(title, price_amount, price_unit, owner_id)",
+        "id, listing_id, renter_id, start_date, end_date, status, listings!inner(title, category, price_amount, price_unit, owner_id)",
       )
       .eq("listings.owner_id", user.id)
       .order("created_at", { ascending: false });
@@ -99,19 +103,19 @@ export default function OwnerRequestsScreen() {
   if (authLoading) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   if (!user) {
-    return <LoggedOutGate message="Log in to see your bookings." />;
+    return <LoggedOutGate message="Log in to see your bookings." icon="calendar-check-outline" />;
   }
 
   if (loading) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -130,6 +134,7 @@ export default function OwnerRequestsScreen() {
         <BookingRow
           listingId={item.listing_id}
           listingTitle={listing.title}
+          listingCategory={listing.category}
           coverUrl={coverByListingId.get(item.listing_id) ?? null}
           startDate={item.start_date}
           endDate={item.end_date}
@@ -159,21 +164,20 @@ export default function OwnerRequestsScreen() {
       <FlatList
         data={[{ key: "content" }]}
         keyExtractor={(item) => item.key}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
-        contentContainerStyle={styles.listContent}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} />}
+        contentContainerStyle={[styles.listContent, { paddingTop: insets.top + Spacing.md }]}
         renderItem={() => (
           <View>
             {bookings.length === 0 ? (
-              <View style={styles.empty}>
-                <Text style={{ color: colors.foreground }}>No booking requests yet.</Text>
-                <Text style={{ color: colors.muted, fontSize: 13 }}>
-                  Requests to rent your listings will show up here.
-                </Text>
-              </View>
+              <EmptyState
+                icon="inbox-outline"
+                title="No booking requests yet."
+                description="Requests to rent your listings will show up here."
+              />
             ) : (
               <>
                 <View style={styles.section}>
-                  <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Pending requests</Text>
+                  <Text accessibilityRole="header" style={[Type.h2, { color: colors.foreground }]}>Pending requests</Text>
                   {pending.length === 0 ? (
                     <Text style={{ color: colors.muted, fontSize: 13 }}>No pending requests.</Text>
                   ) : (
@@ -182,7 +186,7 @@ export default function OwnerRequestsScreen() {
                 </View>
 
                 <View style={styles.section}>
-                  <Text style={[styles.sectionTitle, { color: colors.foreground }]}>History</Text>
+                  <Text accessibilityRole="header" style={[Type.h2, { color: colors.foreground }]}>History</Text>
                   {history.length === 0 ? (
                     <Text style={{ color: colors.muted, fontSize: 13 }}>No past requests yet.</Text>
                   ) : (
@@ -195,8 +199,9 @@ export default function OwnerRequestsScreen() {
         )}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.foreground }]}>Requests to me</Text>
-            <BookingsSegmentedNav active="owner-requests" />
+            <TitleBand title="Requests to me">
+              <BookingsSegmentedNav active="owner-requests" />
+            </TitleBand>
           </View>
         }
       />
@@ -207,11 +212,8 @@ export default function OwnerRequestsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  listContent: { padding: Spacing.lg, gap: Spacing.md },
-  header: { gap: Spacing.md, marginBottom: Spacing.sm },
-  title: { fontSize: 22, fontWeight: "600" },
+  listContent: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxl * 2 },
+  header: { gap: Spacing.md, marginBottom: Spacing.lg },
   section: { gap: Spacing.md, marginBottom: Spacing.xl },
-  sectionTitle: { fontSize: 15, fontWeight: "600" },
-  rowWrapper: { marginBottom: Spacing.md },
-  empty: { alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.xl * 2 },
+  rowWrapper: { marginBottom: Spacing.sm },
 });

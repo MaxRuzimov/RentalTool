@@ -1,43 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "expo-router";
-import {
-  FlatList,
-  Image,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  useColorScheme,
-} from "react-native";
-import ImagePlaceholder from "@/components/ImagePlaceholder";
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import Card from "@/components/Card";
+import EmptyState from "@/components/EmptyState";
+import FormField from "@/components/FormField";
+import ListingCard, { type ListingCardData } from "@/components/ListingCard";
 import PrimaryButton from "@/components/PrimaryButton";
 import SelectField from "@/components/SelectField";
+import TitleBand from "@/components/TitleBand";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { supabase } from "@/lib/supabase/client";
 import { signImageUrls } from "@/lib/listings/storage";
-import {
-  LISTING_CATEGORIES,
-  PRICE_UNITS,
-  formatPrice,
-  type ListingCategory,
-  type PriceUnit,
-} from "@/lib/listings/categories";
-import { Colors, Radius, Spacing } from "@/constants/theme";
+import { LISTING_CATEGORIES, PRICE_UNITS, type ListingCategory, type PriceUnit } from "@/lib/listings/categories";
+import { Radius, Spacing, withAlpha } from "@/constants/theme";
+import { useThemeColors } from "@/hooks/use-theme-colors";
 
 // No "load more"/infinite scroll for M8, same cap as web (spec §5.2, M4 §12).
 const INDEX_LIMIT = 60;
-
-type ListingCard = {
-  id: string;
-  title: string;
-  category: string;
-  price_amount: number;
-  price_unit: string;
-  location: string;
-  coverUrl: string | null;
-};
 
 type Filters = {
   category: ListingCategory | undefined;
@@ -56,17 +37,23 @@ function parseValidPrice(value: string): number | undefined {
   return n;
 }
 
+/**
+ * Browse (spec §5.2) — same query/filter semantics as before (port of web's
+ * /listings), restyled per Concept B §B.7: gradient-mesh title band, a
+ * glass filter panel, and full-width rounded-28 cards with the price
+ * medallion breaking the photo's bottom-right edge.
+ */
 export default function BrowseScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const scheme = useColorScheme();
-  const colors = scheme === "dark" ? Colors.dark : Colors.light;
+  const colors = useThemeColors();
 
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [draftFilters, setDraftFilters] = useState<Filters>(EMPTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState<Filters>(EMPTY_FILTERS);
 
-  const [listings, setListings] = useState<ListingCard[] | null>(null);
+  const [listings, setListings] = useState<ListingCardData[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const hasActiveFilter =
@@ -150,62 +137,70 @@ export default function BrowseScreen() {
       <FlatList
         data={listings ?? []}
         keyExtractor={(item) => item.id}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
-        contentContainerStyle={styles.listContent}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} />}
+        contentContainerStyle={[styles.listContent, { paddingTop: insets.top + Spacing.md }]}
+        ItemSeparatorComponent={() => <View style={{ height: Spacing.xl }} />}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.foreground }]}>Browse listings</Text>
-
-            <Pressable onPress={() => setFiltersOpen((v) => !v)}>
-              <Text style={{ color: colors.foreground, fontWeight: "600", fontSize: 14 }}>
-                {filtersOpen ? "Hide filters" : "Filters"}
-              </Text>
-            </Pressable>
+            <TitleBand
+              title="Browse listings"
+              right={
+                <Pressable
+                  onPress={() => setFiltersOpen((v) => !v)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: filtersOpen }}
+                  accessibilityLabel={filtersOpen ? "Hide filters" : "Show filters"}
+                  style={[
+                    styles.filterToggle,
+                    {
+                      backgroundColor: hasActiveFilter || filtersOpen ? colors.primary : withAlpha(colors.surface, 0.8),
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <MaterialCommunityIcons
+                    name="tune-variant"
+                    size={20}
+                    color={hasActiveFilter || filtersOpen ? colors.primaryForeground : colors.foreground}
+                  />
+                </Pressable>
+              }
+            />
 
             {filtersOpen && (
-              <View style={[styles.filterPanel, { borderColor: colors.border }]}>
+              <Card variant="glass" style={styles.filterPanel}>
                 <SelectField
                   label="Category"
                   value={draftFilters.category}
                   options={LISTING_CATEGORIES.map((c) => ({ value: c.value, label: c.label }))}
                   placeholder="All categories"
-                  onChange={(value) =>
-                    setDraftFilters((f) => ({ ...f, category: value as ListingCategory | undefined }))
-                  }
+                  onChange={(value) => setDraftFilters((f) => ({ ...f, category: value as ListingCategory | undefined }))}
                 />
 
-                <View style={styles.field}>
-                  <Text style={[styles.label, { color: colors.foreground }]}>Location</Text>
-                  <TextInput
-                    value={draftFilters.location}
-                    onChangeText={(v) => setDraftFilters((f) => ({ ...f, location: v }))}
-                    placeholder="e.g. Etobicoke"
-                    placeholderTextColor={colors.muted}
-                    style={[styles.input, { borderColor: colors.border, color: colors.foreground }]}
-                  />
-                </View>
+                <FormField
+                  label="Location"
+                  value={draftFilters.location}
+                  onChangeText={(v) => setDraftFilters((f) => ({ ...f, location: v }))}
+                  placeholder="e.g. Etobicoke"
+                />
 
                 <View style={styles.priceRow}>
-                  <View style={[styles.field, { flex: 1 }]}>
-                    <Text style={[styles.label, { color: colors.foreground }]}>Min price</Text>
-                    <TextInput
+                  <View style={{ flex: 1 }}>
+                    <FormField
+                      label="Min price"
                       value={draftFilters.priceMin}
                       onChangeText={(v) => setDraftFilters((f) => ({ ...f, priceMin: v }))}
                       placeholder="Min $"
-                      placeholderTextColor={colors.muted}
                       keyboardType="decimal-pad"
-                      style={[styles.input, { borderColor: colors.border, color: colors.foreground }]}
                     />
                   </View>
-                  <View style={[styles.field, { flex: 1 }]}>
-                    <Text style={[styles.label, { color: colors.foreground }]}>Max price</Text>
-                    <TextInput
+                  <View style={{ flex: 1 }}>
+                    <FormField
+                      label="Max price"
                       value={draftFilters.priceMax}
                       onChangeText={(v) => setDraftFilters((f) => ({ ...f, priceMax: v }))}
                       placeholder="Max $"
-                      placeholderTextColor={colors.muted}
                       keyboardType="decimal-pad"
-                      style={[styles.input, { borderColor: colors.border, color: colors.foreground }]}
                     />
                   </View>
                 </View>
@@ -215,62 +210,33 @@ export default function BrowseScreen() {
                   value={draftFilters.priceUnit}
                   options={PRICE_UNITS.map((u) => ({ value: u.value, label: u.label }))}
                   placeholder="day"
+                  allowEmpty={false}
                   onChange={(value) => setDraftFilters((f) => ({ ...f, priceUnit: (value as PriceUnit) ?? "day" }))}
                 />
 
                 <PrimaryButton title="Apply filters" onPress={applyFilters} />
-                {hasActiveFilter && (
-                  <Pressable onPress={clearFilters}>
-                    <Text style={{ color: colors.foreground, fontWeight: "600", fontSize: 14, textAlign: "center" }}>
-                      Clear filters
-                    </Text>
-                  </Pressable>
-                )}
-              </View>
+                {hasActiveFilter && <PrimaryButton title="Clear filters" variant="outline" onPress={clearFilters} />}
+              </Card>
             )}
           </View>
         }
         renderItem={({ item }) => (
-          <Pressable
-            style={[styles.card, { borderColor: colors.border }]}
+          <ListingCard
+            listing={item}
             onPress={() => router.push({ pathname: "/browse/[id]", params: { id: item.id } })}
-          >
-            {item.coverUrl ? (
-              <Image source={{ uri: item.coverUrl }} style={styles.thumb} />
-            ) : (
-              <ImagePlaceholder label={item.title} style={styles.thumb} />
-            )}
-            <View style={styles.cardBody}>
-              <Text style={[styles.cardTitle, { color: colors.foreground }]} numberOfLines={1}>
-                {item.title}
-              </Text>
-              <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: "500" }}>
-                {formatPrice(item.price_amount, item.price_unit)}
-              </Text>
-              <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={1}>
-                {item.location}
-              </Text>
-            </View>
-          </Pressable>
+          />
         )}
         ListEmptyComponent={
-          listings === null ? null : hasActiveFilter ? (
-            <View style={styles.empty}>
-              <Text style={{ color: colors.foreground }}>No tools match your filters.</Text>
-              <Text style={{ color: colors.muted, fontSize: 13 }}>Try adjusting your search.</Text>
-              <Pressable onPress={clearFilters}>
-                <Text style={{ color: colors.foreground, fontWeight: "600" }}>Clear filters</Text>
-              </Pressable>
-            </View>
+          listings === null ? (
+            <ActivityIndicator style={{ marginTop: Spacing.xxl }} color={colors.primary} />
+          ) : hasActiveFilter ? (
+            <EmptyState icon="magnify" title="No tools match your filters." description="Try adjusting your search.">
+              <PrimaryButton title="Clear filters" variant="outline" onPress={clearFilters} />
+            </EmptyState>
           ) : (
-            <View style={styles.empty}>
-              <Text style={{ color: colors.foreground }}>No listings yet.</Text>
-              {!user && (
-                <Text style={{ color: colors.foreground, fontWeight: "600" }} onPress={() => router.push("/signup")}>
-                  Sign up
-                </Text>
-              )}
-            </View>
+            <EmptyState icon="tools" title="No listings yet.">
+              {!user && <PrimaryButton title="Sign up" onPress={() => router.push("/signup")} />}
+            </EmptyState>
           )
         }
       />
@@ -280,39 +246,16 @@ export default function BrowseScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  listContent: { padding: Spacing.lg, gap: Spacing.md },
-  header: { gap: Spacing.md, marginBottom: Spacing.sm },
-  title: { fontSize: 22, fontWeight: "600" },
-  filterPanel: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.card,
-    padding: Spacing.lg,
-    gap: Spacing.md,
-  },
-  field: { gap: Spacing.xs },
-  label: { fontSize: 14, fontWeight: "500" },
-  input: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.input,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm + 2,
-    fontSize: 14,
-  },
-  priceRow: { flexDirection: "row", gap: Spacing.md },
-  card: {
-    flexDirection: "row",
-    gap: Spacing.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.card,
-    padding: Spacing.md,
-    marginBottom: Spacing.md,
-  },
-  thumb: { width: 64, height: 64, borderRadius: Radius.input },
-  cardBody: { flex: 1, justifyContent: "center", gap: 2 },
-  cardTitle: { fontSize: 15, fontWeight: "600" },
-  empty: {
+  listContent: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxl * 2 },
+  header: { gap: Spacing.lg, marginBottom: Spacing.xl },
+  filterToggle: {
+    width: 44,
+    height: 44,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
     alignItems: "center",
-    gap: Spacing.sm,
-    paddingVertical: Spacing.xl * 2,
+    justifyContent: "center",
   },
+  filterPanel: { gap: Spacing.md, padding: Spacing.lg + 4 },
+  priceRow: { flexDirection: "row", gap: Spacing.md },
 });

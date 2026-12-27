@@ -1,26 +1,42 @@
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle, useColorScheme } from "react-native";
-import { PlaceholderColors } from "@/constants/theme";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { withAlpha } from "@/constants/theme";
+import { useThemeColors } from "@/hooks/use-theme-colors";
+import { categoryIcon } from "@/lib/listings/categoryIcons";
 
 /**
- * Port of apps/web/src/components/listings/ImagePlaceholder.tsx (spec
- * §6.4): a plain gray box with the listing's first letter — no stock photo,
- * no external placeholder-image service.
+ * No-photo placeholder — Concept B "Signal" §B.4, port of apps/web/src/
+ * components/listings/ImagePlaceholder.tsx: a full diagonal navy -> orange
+ * duotone wash (`from-accent/90 via-accent/40 to-primary/80`) with the
+ * listing's category icon centered in flat white — an art-directed "no art"
+ * tile, not a gray empty box. Decorative only (hidden from screen readers);
+ * the listing title is always rendered as text alongside it.
  */
 export default function ImagePlaceholder({
-  label,
+  category,
+  iconSize = 48,
   style,
 }: {
-  label: string;
+  category?: string | null;
+  iconSize?: number;
   style?: StyleProp<ViewStyle>;
 }) {
-  const scheme = useColorScheme();
-  const initial = label.trim().charAt(0).toUpperCase() || "?";
-  const bg = scheme === "dark" ? PlaceholderColors.bgDark : PlaceholderColors.bgLight;
-  const text = scheme === "dark" ? PlaceholderColors.textDark : PlaceholderColors.textLight;
+  const colors = useThemeColors();
 
   return (
-    <View style={[styles.container, { backgroundColor: bg }, style]}>
-      <Text style={[styles.letter, { color: text }]}>{initial}</Text>
+    <View
+      style={[styles.container, style]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <LinearGradient
+        colors={[withAlpha(colors.accent, 0.9), withAlpha(colors.accent, 0.4), withAlpha(colors.primary, 0.8)]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <MaterialCommunityIcons name={categoryIcon(category)} size={iconSize} color="rgba(255,255,255,0.9)" />
     </View>
   );
 }
@@ -29,9 +45,6 @@ const styles = StyleSheet.create({
   container: {
     alignItems: "center",
     justifyContent: "center",
-  },
-  letter: {
-    fontSize: 24,
-    fontWeight: "600",
+    overflow: "hidden",
   },
 });

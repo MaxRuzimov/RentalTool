@@ -1,6 +1,9 @@
-import { StyleSheet, Text, View, useColorScheme } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import Avatar from "@/components/Avatar";
+import Card from "@/components/Card";
 import StarRating from "@/components/StarRating";
-import { Colors, Radius, Spacing } from "@/constants/theme";
+import { Spacing, Type } from "@/constants/theme";
+import { useThemeColors } from "@/hooks/use-theme-colors";
 import { TARGET_MARKET_TIME_ZONE } from "@/lib/bookings/pricing";
 
 const MONTH_DAY_YEAR = new Intl.DateTimeFormat("en-US", {
@@ -29,12 +32,11 @@ function displayName(fullName: string | null): string {
 
 /** Port of apps/web/src/components/reviews/ReviewsList.tsx (spec §5.3/§6.2). */
 export default function ReviewsList({ reviews }: { reviews: ReviewListItem[] }) {
-  const scheme = useColorScheme();
-  const colors = scheme === "dark" ? Colors.dark : Colors.light;
+  const colors = useThemeColors();
 
   return (
     <View style={{ gap: Spacing.md }}>
-      <Text style={[styles.heading, { color: colors.foreground }]}>
+      <Text accessibilityRole="header" style={[Type.h2, { color: colors.foreground }]}>
         {reviews.length > 0 ? `Reviews (${reviews.length})` : "Reviews"}
       </Text>
 
@@ -45,23 +47,25 @@ export default function ReviewsList({ reviews }: { reviews: ReviewListItem[] }) 
       ) : (
         <View style={{ gap: Spacing.md }}>
           {reviews.map((review) => (
-            <View key={review.id} style={[styles.row, { borderColor: colors.border }]}>
+            <Card key={review.id}>
               <View style={styles.rowHeader}>
+                <Avatar url={null} name={review.reviewerName ?? "A"} size={32} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: "500" }}>
+                    {displayName(review.reviewerName)}
+                  </Text>
+                  <Text style={{ color: colors.muted, fontSize: 12 }}>
+                    {MONTH_DAY_YEAR.format(new Date(review.createdAt))}
+                  </Text>
+                </View>
                 <StarRating rating={review.rating} size="sm" />
-                <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: "500" }}>
-                  {displayName(review.reviewerName)}
-                </Text>
-                <Text style={{ color: colors.muted }}>·</Text>
-                <Text style={{ color: colors.muted, fontSize: 12 }}>
-                  {MONTH_DAY_YEAR.format(new Date(review.createdAt))}
-                </Text>
               </View>
               {review.comment && (
-                <Text style={{ color: colors.foreground, fontSize: 14, marginTop: Spacing.xs }}>
+                <Text style={{ color: colors.foreground, fontSize: 14, marginTop: Spacing.sm, lineHeight: 20 }}>
                   {review.comment}
                 </Text>
               )}
-            </View>
+            </Card>
           ))}
         </View>
       )}
@@ -70,12 +74,6 @@ export default function ReviewsList({ reviews }: { reviews: ReviewListItem[] }) 
 }
 
 const styles = StyleSheet.create({
-  heading: { fontSize: 18, fontWeight: "600" },
-  row: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.card,
-    padding: Spacing.lg,
-  },
   rowHeader: {
     flexDirection: "row",
     alignItems: "center",

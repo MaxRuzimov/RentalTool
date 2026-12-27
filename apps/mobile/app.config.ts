@@ -104,6 +104,22 @@ const config: ExpoConfig = {
         imageWidth: 120,
       },
     ],
+    // M22: Google sign-in's in-app auth session (src/lib/auth/googleSignIn.ts).
+    "expo-web-browser",
+    // M22: listing photos from the camera roll and camera (src/components/
+    // ListingForm.tsx). These strings become iOS's NSPhotoLibraryUsageDescription /
+    // NSCameraUsageDescription (App Review rejects missing/vague ones).
+    // Photos only on mobile this pass (video upload deferred), so the
+    // microphone permission is explicitly NOT requested — keeps
+    // RECORD_AUDIO out of the Android manifest and the Play data-safety form.
+    [
+      "expo-image-picker",
+      {
+        photosPermission: "RentalTool uses your photo library so you can add photos of a tool to your listing.",
+        cameraPermission: "RentalTool uses your camera so you can take photos of a tool for your listing.",
+        microphonePermission: false,
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,

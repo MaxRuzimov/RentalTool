@@ -1,9 +1,12 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "expo-router";
-import { StyleSheet, Text, View, useColorScheme } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import Card from "@/components/Card";
 import DateField from "@/components/DateField";
 import PrimaryButton from "@/components/PrimaryButton";
-import { Colors, Radius, Spacing } from "@/constants/theme";
+import { Radius, Spacing, Type, withAlpha } from "@/constants/theme";
+import { useThemeColors } from "@/hooks/use-theme-colors";
 import { dayCount, estimatePrice, formatMoney, todayISODate } from "@/lib/bookings/pricing";
 import { createBookingRequest } from "@/lib/bookings/actions";
 
@@ -25,8 +28,7 @@ export default function RequestToRentPanel({
   loggedIn: boolean;
 }) {
   const router = useRouter();
-  const scheme = useColorScheme();
-  const colors = scheme === "dark" ? Colors.dark : Colors.light;
+  const colors = useThemeColors();
 
   const today = useMemo(() => todayISODate(), []);
   const [startDate, setStartDate] = useState(today);
@@ -68,8 +70,10 @@ export default function RequestToRentPanel({
   }
 
   return (
-    <View style={[styles.panel, { borderColor: colors.border }]}>
-      <Text style={[styles.heading, { color: colors.foreground }]}>Request to rent this tool</Text>
+    <Card style={styles.panel}>
+      <Text accessibilityRole="header" style={[Type.h3, { color: colors.foreground }]}>
+        Request to rent this tool
+      </Text>
 
       <View style={styles.dateRow}>
         <DateField label="Start date" value={startDate} minValue={today} onChange={handleStartDateChange} />
@@ -79,7 +83,12 @@ export default function RequestToRentPanel({
       {validationMessage && <Text style={{ color: colors.error, fontSize: 14 }}>{validationMessage}</Text>}
 
       {estimate && (
-        <View style={styles.estimate}>
+        <LinearGradient
+          colors={[withAlpha(colors.primary, 0.1), withAlpha(colors.primary, 0)]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={styles.estimate}
+        >
           {estimate.kind === "exact" && (
             <>
               <Text style={{ color: colors.foreground, fontSize: 14 }}>
@@ -106,7 +115,7 @@ export default function RequestToRentPanel({
               owner.
             </Text>
           )}
-        </View>
+        </LinearGradient>
       )}
 
       {error && <Text style={{ color: colors.error, fontSize: 14 }}>{error}</Text>}
@@ -121,18 +130,15 @@ export default function RequestToRentPanel({
       ) : (
         <PrimaryButton title="Log in to request this tool" onPress={() => router.push("/login")} />
       )}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   panel: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.card,
-    padding: Spacing.lg,
+    padding: Spacing.lg + 4,
     gap: Spacing.md,
   },
-  heading: { fontSize: 14, fontWeight: "600" },
   dateRow: { flexDirection: "row", gap: Spacing.md },
-  estimate: { gap: 2 },
+  estimate: { gap: 2, borderRadius: Radius.inner, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm + 2 },
 });

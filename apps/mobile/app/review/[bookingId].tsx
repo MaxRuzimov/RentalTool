@@ -1,9 +1,13 @@
 import { useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View, useColorScheme } from "react-native";
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
+import Card from "@/components/Card";
+import FormField from "@/components/FormField";
+import MeshBackground from "@/components/MeshBackground";
 import PrimaryButton from "@/components/PrimaryButton";
 import StarRating from "@/components/StarRating";
-import { Colors, Radius, Spacing } from "@/constants/theme";
+import { Spacing, Type } from "@/constants/theme";
+import { useThemeColors } from "@/hooks/use-theme-colors";
 import { createReview } from "@/lib/reviews/actions";
 
 const MAX_COMMENT_LENGTH = 500;
@@ -19,8 +23,7 @@ const MAX_COMMENT_LENGTH = 500;
 export default function ReviewModal() {
   const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
   const router = useRouter();
-  const scheme = useColorScheme();
-  const colors = scheme === "dark" ? Colors.dark : Colors.light;
+  const colors = useThemeColors();
 
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
@@ -52,26 +55,24 @@ export default function ReviewModal() {
       style={{ flex: 1, backgroundColor: colors.background }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <View style={styles.container}>
-        <Text style={[styles.heading, { color: colors.foreground }]}>Rate this rental</Text>
+      <MeshBackground />
+      <Card variant="glass" style={styles.container}>
+        <Text accessibilityRole="header" style={[Type.h1, { color: colors.foreground }]}>
+          Rate this rental
+        </Text>
 
         <StarRating rating={rating} interactive onChange={setRating} size="md" />
 
-        <View style={styles.commentBlock}>
-          <TextInput
-            multiline
-            numberOfLines={4}
-            maxLength={MAX_COMMENT_LENGTH}
-            value={comment}
-            onChangeText={setComment}
-            placeholder="Optional — share how the rental went (max 500 characters)."
-            placeholderTextColor={colors.muted}
-            style={[styles.textarea, { borderColor: colors.border, color: colors.foreground }]}
-          />
-          <Text style={[styles.counter, { color: colors.muted }]}>
-            {comment.length}/{MAX_COMMENT_LENGTH}
-          </Text>
-        </View>
+        <FormField
+          multiline
+          numberOfLines={4}
+          maxLength={MAX_COMMENT_LENGTH}
+          showCount
+          value={comment}
+          onChangeText={setComment}
+          accessibilityLabel="Comment"
+          placeholder="Optional — share how the rental went (max 500 characters)."
+        />
 
         {error && <Text style={{ color: colors.error, fontSize: 14 }}>{error}</Text>}
 
@@ -82,30 +83,14 @@ export default function ReviewModal() {
             disabled={submitting || rating < 1}
             loading={submitting}
           />
-          <Text
-            style={{ color: colors.foreground, fontSize: 14, fontWeight: "500", textAlign: "center" }}
-            onPress={submitting ? undefined : () => router.back()}
-          >
-            Cancel
-          </Text>
+          <PrimaryButton title="Cancel" variant="outline" onPress={() => router.back()} disabled={submitting} />
         </View>
-      </View>
+      </Card>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: Spacing.xl, gap: Spacing.lg },
-  heading: { fontSize: 18, fontWeight: "600" },
-  commentBlock: { gap: Spacing.xs },
-  textarea: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.input,
-    padding: Spacing.md,
-    fontSize: 14,
-    minHeight: 90,
-    textAlignVertical: "top",
-  },
-  counter: { fontSize: 12, alignSelf: "flex-end" },
+  container: { margin: Spacing.lg, padding: Spacing.xl, gap: Spacing.lg },
   actions: { gap: Spacing.md },
 });
