@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { StyleSheet, Text, View, useColorScheme } from "react-native";
-import { Colors, Radius, Spacing } from "@/constants/theme";
+import { Colors, Radius, Spacing, withAlpha } from "@/constants/theme";
 
 /**
  * Web-platform variant of DateField (Metro/Expo automatically picks this
@@ -54,12 +54,13 @@ export default function DateField({
           borderStyle: "solid",
           borderColor: colors.border,
           borderRadius: Radius.input,
-          paddingLeft: Spacing.md,
-          paddingRight: Spacing.md,
-          paddingTop: Spacing.sm + 2,
-          paddingBottom: Spacing.sm + 2,
+          paddingLeft: Spacing.lg,
+          paddingRight: Spacing.lg,
+          paddingTop: Spacing.sm + 3,
+          paddingBottom: Spacing.sm + 3,
           color: colors.foreground,
-          backgroundColor: "transparent",
+          backgroundColor: withAlpha(colors.surface, 0.6),
+          accentColor: colors.primary,
           fontSize: 14,
           fontFamily: "inherit",
         },

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Modal, Platform, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
-import { Colors, Radius, Spacing } from "@/constants/theme";
+import { Colors, Radius, Spacing, withAlpha } from "@/constants/theme";
 import { formatDateRange } from "@/lib/bookings/pricing";
 import { isoDateToLocalDate, localDateToISODate } from "@/lib/dateUtils";
 
@@ -51,7 +51,9 @@ export default function DateField({
       <Text style={[styles.label, { color: colors.foreground }]}>{label}</Text>
       <Pressable
         onPress={() => setOpen(true)}
-        style={[styles.field, { borderColor: colors.border }]}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${formatDateRange(value, value)}`}
+        style={[styles.field, { borderColor: colors.border, backgroundColor: withAlpha(colors.surface, 0.6) }]}
       >
         <Text style={{ color: colors.foreground, fontSize: 14 }}>{formatDateRange(value, value)}</Text>
       </Pressable>
@@ -63,10 +65,10 @@ export default function DateField({
           <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
             <View />
           </Pressable>
-          <View style={[styles.sheet, { backgroundColor: colors.background }]}>
+          <View style={[styles.sheet, { backgroundColor: colors.surface }]}>
             {picker}
             <Pressable style={styles.doneButton} onPress={() => setOpen(false)}>
-              <Text style={{ color: colors.foreground, fontWeight: "600", fontSize: 15 }}>Done</Text>
+              <Text style={{ color: colors.primary, fontWeight: "600", fontSize: 15 }}>Done</Text>
             </Pressable>
           </View>
         </Modal>
@@ -79,15 +81,15 @@ const styles = StyleSheet.create({
   wrapper: { flex: 1, gap: Spacing.xs },
   label: { fontSize: 14, fontWeight: "500" },
   field: {
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderRadius: Radius.input,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm + 2,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm + 3,
   },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.3)" },
   sheet: {
-    borderTopLeftRadius: Radius.card,
-    borderTopRightRadius: Radius.card,
+    borderTopLeftRadius: Radius.shell,
+    borderTopRightRadius: Radius.shell,
     paddingBottom: Spacing.xl,
   },
   doneButton: {
