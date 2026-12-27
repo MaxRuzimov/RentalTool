@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
   experimental: {
@@ -29,4 +30,13 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Wraps the config with Sentry's Next.js build plugin (error/trace
+// instrumentation). Source-map upload only activates once Max sets
+// SENTRY_ORG/SENTRY_PROJECT/SENTRY_AUTH_TOKEN (not set yet, by design — see
+// README.md "Error monitoring (Sentry)"); until then this is a harmless,
+// silent no-op at build time.
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  silent: true,
+});

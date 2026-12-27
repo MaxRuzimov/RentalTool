@@ -1,5 +1,6 @@
 "use client"; // Error boundaries must be Client Components.
 
+import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
 import { useEffect } from "react";
 
@@ -27,6 +28,7 @@ export default function GlobalErrorBoundary({
 }) {
   useEffect(() => {
     console.error("Unhandled application error", error);
+    Sentry.captureException(error);
   }, [error]);
 
   return (
