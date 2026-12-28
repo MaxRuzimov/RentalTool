@@ -56,3 +56,38 @@ as $$
 $$;
 
 grant execute on function public.booking_pickup_pin(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Atomic attempt increment (code review finding on confirmPickup's lockout
+-- check): a plain "read attempts, then update attempts+1" from application
+-- code is a non-atomic read-then-write — concurrent wrong-PIN submissions
+-- (e.g. a dishonest owner scripting parallel requests) could all read the
+-- same stale `attempts` value and all write the same `+1` result, letting an
+-- attacker spend many real guesses per unit of counter advancement and
+-- meaningfully loosening the 5-attempt bound. A single `UPDATE ... RETURNING`
+-- is atomic (row-locked) in Postgres, so doing the increment-and-check here
+-- in one statement closes that race entirely. Returns the attempts value
+-- *after* incrementing only when the row still had attempts < max_attempts;
+-- returns null (no row matched) when the lockout had already been reached,
+-- so the caller can tell "locked out" apart from "incremented".
+create function public.increment_pickup_pin_attempt(p_booking_id uuid, p_max_attempts int)
+returns int
+language sql
+security definer
+set search_path = public
+as $$
+  update public.booking_pickup_pins
+  set attempts = attempts + 1
+  where booking_id = p_booking_id
+    and attempts < p_max_attempts
+  returning attempts;
+$$;
+
+-- Only the service-role client calls this (confirmPickup runs with it
+-- throughout, same as every other booking_pickup_pins access). PostgreSQL
+-- grants EXECUTE on a new function to PUBLIC by default — explicitly revoke
+-- that and grant only to service_role, so authenticated/anon can't call this
+-- directly (unlike booking_pickup_pin() above, which is deliberately
+-- renter-callable and granted to authenticated).
+revoke execute on function public.increment_pickup_pin_attempt(uuid, int) from public;
+grant execute on function public.increment_pickup_pin_attempt(uuid, int) to service_role;

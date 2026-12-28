@@ -561,21 +561,42 @@ export async function confirmPickup(bookingId: string, enteredPin: string): Prom
       return { status: "error", message: "Could not verify this PIN. Please try again." };
     }
 
-    // Attempt lockout (spec §4.5): checked before comparing or incrementing
-    // further, so a 6th attempt — even the genuinely correct PIN — is
-    // rejected without ever touching `attempts` or `confirmed_at` again.
+    // Attempt lockout (spec §4.5): checked before comparing, so a 6th
+    // attempt — even the genuinely correct PIN — is rejected without ever
+    // touching `confirmed_at`. This early read-based check is just a cheap
+    // short-circuit for the common case; a correct PIN racing a concurrent
+    // lockout isn't a security concern (you'd need the real PIN either
+    // way), so it doesn't need the atomic path below.
     if (pinRow.attempts >= PIN_MAX_ATTEMPTS) {
       return { status: "error", message: COPY.pickupLockedOut };
     }
 
     if (enteredPin !== pinRow.pin) {
-      const { error: attemptError } = await service
-        .from("booking_pickup_pins")
-        .update({ attempts: pinRow.attempts + 1 })
-        .eq("booking_id", bookingId);
+      // Code review finding: a plain "read attempts, then write attempts+1"
+      // is a non-atomic race — concurrent wrong-PIN submissions (e.g. a
+      // dishonest owner scripting parallel requests) could all read the
+      // same stale `attempts` and all write the same `+1`, spending many
+      // real guesses per unit of counter advancement. A single atomic
+      // `UPDATE ... RETURNING` (increment_pickup_pin_attempt, guarded by
+      // `attempts < max_attempts` in the same statement) closes this: once
+      // the counter has genuinely reached the limit, every subsequent
+      // concurrent increment attempt correctly fails to match and reports
+      // locked-out instead of silently allowing more guesses through.
+      const { data: newAttempts, error: attemptError } = await service.rpc(
+        "increment_pickup_pin_attempt",
+        { p_booking_id: bookingId, p_max_attempts: PIN_MAX_ATTEMPTS },
+      );
 
       if (attemptError) {
         console.error("confirmPickup: failed to record incorrect attempt", bookingId, attemptError);
+        return { status: "error", message: COPY.pickupWrongPin };
+      }
+
+      if (newAttempts === null) {
+        // The atomic increment found attempts already >= max_attempts (a
+        // concurrent request got there first) — report lockout, not a
+        // generic wrong-PIN error.
+        return { status: "error", message: COPY.pickupLockedOut };
       }
 
       return { status: "error", message: COPY.pickupWrongPin };
