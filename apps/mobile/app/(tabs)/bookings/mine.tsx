@@ -49,6 +49,7 @@ export default function MyBookingsScreen() {
     Map<string, { full_name: string | null; phone: string | null }>
   >(new Map());
   const [reviewByBookingId, setReviewByBookingId] = useState<Map<string, ExistingReview>>(new Map());
+  const [paidByBookingId, setPaidByBookingId] = useState<Map<string, boolean>>(new Map());
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
   const fetchData = useCallback(async () => {
@@ -84,6 +85,21 @@ export default function MyBookingsScreen() {
 
     const { data: reviewRows } = await supabase.from("reviews").select("booking_id, rating, comment").eq("renter_id", user.id);
     setReviewByBookingId(new Map((reviewRows ?? []).map((r) => [r.booking_id, { rating: r.rating, comment: r.comment }])));
+
+    // Audit fixes batch 1, item 12: look up payment status for each booking
+    // so ContactInfo can stop saying "arrange payment directly" once a
+    // booking was actually paid online (RLS already permits a participant
+    // to read their own booking's payment row).
+    const bookingIds = rows.map((b) => b.id);
+    const { data: paymentRows } =
+      bookingIds.length > 0
+        ? await supabase.from("payments").select("booking_id, status").in("booking_id", bookingIds)
+        : { data: [] as { booking_id: string; status: string }[] };
+    setPaidByBookingId(
+      new Map(
+        (paymentRows ?? []).map((p) => [p.booking_id, p.status === "succeeded" || p.status === "transferred"]),
+      ),
+    );
   }, [user]);
 
   // Refetches whenever this screen (re)gains focus — covers the initial
@@ -183,7 +199,11 @@ export default function MyBookingsScreen() {
                   showReviewSlot ? (
                     <ReviewRowSlot bookingId={item.id} eligible={reviewEligible} review={existingReview} />
                   ) : item.status === "approved" ? (
-                    <ContactInfo fullName={contact?.full_name ?? null} phone={contact?.phone ?? null} />
+                    <ContactInfo
+                      fullName={contact?.full_name ?? null}
+                      phone={contact?.phone ?? null}
+                      isPaid={paidByBookingId.get(item.id) ?? false}
+                    />
                   ) : undefined
                 }
                 actions={canCancel ? <CancelBookingButton bookingId={item.id} onDone={fetchData} /> : undefined}

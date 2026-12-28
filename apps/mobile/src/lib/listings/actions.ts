@@ -181,6 +181,41 @@ export async function deleteListing(listingId: string): Promise<DeleteListingSta
       return { status: "error", message: COPY.noDeletePermission };
     }
 
+    // Audit fixes batch 1, item 4: `bookings.listing_id` is `on delete
+    // cascade` (and `payments`/`booking_pickup_pins` cascade from
+    // `bookings`, `conversations` from `listings` too) — deleting a listing
+    // with an active or paid booking would silently wipe the booking,
+    // payment record, PIN, and chat history with no refund ever issued.
+    // Block deletion if any booking for this listing is still active
+    // (`pending`/`approved`) or has a payment that's moved/in-flight money
+    // that hasn't been fully refunded.
+    const BLOCKING_BOOKING_STATUSES = new Set(["pending", "approved"]);
+    const BLOCKING_PAYMENT_STATUSES = new Set(["pending", "succeeded", "transferred", "partially_refunded"]);
+
+    const { data: listingBookings, error: bookingsCheckError } = await supabase
+      .from("bookings")
+      .select("id, status, payments(status)")
+      .eq("listing_id", listingId);
+
+    if (bookingsCheckError) {
+      console.error("deleteListing: failed to check for active bookings", bookingsCheckError);
+      return { status: "error", message: COPY.deleteFailed };
+    }
+
+    const hasBlockingBooking = (listingBookings ?? []).some((booking) => {
+      if (BLOCKING_BOOKING_STATUSES.has(booking.status)) return true;
+      const payment = Array.isArray(booking.payments) ? booking.payments[0] : booking.payments;
+      return payment ? BLOCKING_PAYMENT_STATUSES.has(payment.status) : false;
+    });
+
+    if (hasBlockingBooking) {
+      return {
+        status: "error",
+        message:
+          "This listing has active or paid bookings. Please resolve them (let the rental finish, or cancel/refund) before deleting.",
+      };
+    }
+
     const { data: images } = await supabase.from("listing_images").select("storage_path").eq("listing_id", listingId);
     const { data: video } = await supabase
       .from("listing_videos")
