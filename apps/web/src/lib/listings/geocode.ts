@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createServiceClient } from "@/lib/supabase/service";
 
 /**
  * M17 (spec docs/design/location-map-spec.md §3.1): geocodes a listing's
@@ -86,10 +87,18 @@ export async function geocodeLocation(
   }
 
   if (result) {
-    // Best-effort cache write: if this races another request caching the
-    // same key concurrently (or otherwise fails), swallow the error and
-    // still return the geocoded point.
-    const { error: insertError } = await supabase
+    // Audit fixes batch 1, item 10: the geocode_cache INSERT RLS policy was
+    // removed (00000000000021_geocode_cache_lockdown.sql) — any
+    // authenticated user could otherwise poison the cache with an arbitrary
+    // (location_key, lat, lng) row via this same write path. The cache
+    // write now goes through the service-role client instead of the
+    // caller's session client; reads above are unaffected and stay on the
+    // session client (the read policy is unchanged). Still best-effort: if
+    // this races another request caching the same key concurrently (or
+    // otherwise fails), swallow the error and still return the geocoded
+    // point.
+    const service = createServiceClient();
+    const { error: insertError } = await service
       .from("geocode_cache")
       .insert({ location_key: locationKey, lat: result.lat, lng: result.lng });
     if (insertError) {

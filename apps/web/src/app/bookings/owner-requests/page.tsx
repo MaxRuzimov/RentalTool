@@ -21,6 +21,8 @@ type BookingRow = {
   start_date: string;
   end_date: string;
   status: string;
+  locked_price_amount: number | null;
+  locked_price_unit: string | null;
   listings: {
     title: string;
     price_amount: number;
@@ -50,7 +52,7 @@ export default async function OwnerRequestsPage() {
   const { data: bookingsData } = await supabase
     .from("bookings")
     .select(
-      "id, listing_id, renter_id, start_date, end_date, status, listings!inner(title, price_amount, price_unit, category, owner_id)",
+      "id, listing_id, renter_id, start_date, end_date, status, locked_price_amount, locked_price_unit, listings!inner(title, price_amount, price_unit, category, owner_id)",
     )
     .eq("listings.owner_id", user.id)
     .order("created_at", { ascending: false });
@@ -112,6 +114,12 @@ export default async function OwnerRequestsPage() {
     const listing = booking.listings;
     if (!listing) return null;
 
+    // Audit fixes batch 1, item 3: prefer the price locked onto the
+    // booking at request time over the listing's live price, so this page
+    // never contradicts what checkout.ts actually charges/charged.
+    const displayPriceAmount = booking.locked_price_amount ?? listing.price_amount;
+    const displayPriceUnit = booking.locked_price_unit ?? listing.price_unit;
+
     const topLabel = renterNameById.get(booking.renter_id) || "A renter";
     const contact = contactByBookingId.get(booking.id);
 
@@ -119,7 +127,7 @@ export default async function OwnerRequestsPage() {
     // owner can't pay on the renter's behalf. Hourly-priced listings have
     // no checkout flow this phase (§4), so the badge is skipped for them
     // rather than showing a permanently-stuck "Awaiting payment".
-    const showPaymentBadge = booking.status === "approved" && listing.price_unit !== "hour";
+    const showPaymentBadge = booking.status === "approved" && displayPriceUnit !== "hour";
     const paymentStatus = paymentByBookingId.get(booking.id);
     // Phase 4 fix: `transferred` is also a "paid" state (a payout can now
     // release before end_date, via confirmPickup, so this coexists with a
@@ -163,8 +171,8 @@ export default async function OwnerRequestsPage() {
         coverUrl={coverByListingId.get(booking.listing_id) ?? null}
         startDate={booking.start_date}
         endDate={booking.end_date}
-        priceAmount={listing.price_amount}
-        priceUnit={listing.price_unit}
+        priceAmount={displayPriceAmount}
+        priceUnit={displayPriceUnit}
         category={listing.category}
         status={booking.status}
         topLabel={topLabel}

@@ -4,9 +4,9 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import { getStripe } from "@/lib/payments/stripe";
 import { releasePayoutForBooking } from "@/lib/payments/payout";
-import { todayISODate, hoursUntil } from "@/lib/bookings/pricing";
+import { cancelBookingCore } from "@/lib/bookings/cancelBookingCore";
+import { todayISODate } from "@/lib/bookings/pricing";
 
 // Attempt lockout threshold (payments-spec-phase4.md §4.5) — five attempts
 // against a 6-digit (1-in-1,000,000) space keeps a dishonest owner's
@@ -35,6 +35,9 @@ const COPY = {
   noPermission: "You do not have permission to manage this booking.",
   // spec docs/design/payments-spec-phase2.md §5.
   payoutsNotReady: "Set up payouts before approving requests — visit your profile to connect Stripe.",
+  // Audit fixes batch 1, item 6.
+  requestExpired:
+    "This request's dates have already passed — please decline it instead of approving it.",
   // spec docs/design/payments-spec-phase4.md §8 — a transferred payout can't
   // be clawed back through the app (Stripe would need the Transfer reversed
   // before/with the refund, which this phase doesn't build), so this reuses
@@ -95,7 +98,7 @@ export async function createBookingRequest(
 
     const { data: listing } = await supabase
       .from("listings")
-      .select("id, owner_id")
+      .select("id, owner_id, price_amount, price_unit")
       .eq("id", listingId)
       .maybeSingle();
 
@@ -142,6 +145,14 @@ export async function createBookingRequest(
       start_date: parsed.start_date,
       end_date: parsed.end_date,
       status: "pending",
+      // Audit fixes batch 1, item 3: lock the listing's current price onto
+      // this booking at request-creation time, so an owner editing the
+      // listing's price after approving this request can never change what
+      // the renter is actually charged at checkout (checkout.ts reads these
+      // columns first, falling back to the live listing price only for
+      // pre-migration bookings that have neither).
+      locked_price_amount: listing.price_amount,
+      locked_price_unit: listing.price_unit,
     });
 
     if (error) {
@@ -161,13 +172,17 @@ export async function createBookingRequest(
  * `pending` or `approved` booking of theirs; the listing owner can only
  * cancel an `approved` booking. Any other attempt is rejected.
  *
- * M14 fix: wrapped in try/catch as a backstop for unexpected failures (e.g.
- * a network error/timeout reaching Supabase) that aren't already surfaced as
- * a checked `{ data, error }` result below — without it, such a failure
- * would throw all the way out of this Server Action with no friendly
- * message, and for a caller using a plain `await` (not `useActionState`,
- * which every caller of this action is — see CancelBookingButton) that
- * leaves the button stuck "Cancelling…" forever with no feedback.
+ * Audit fixes batch 1, item 8: this is now a thin wrapper around
+ * `cancelBookingCore` (apps/web/src/lib/bookings/cancelBookingCore.ts) —
+ * verify the Next.js cookie session, call the shared core with the
+ * verified user id, run this Server Action's own `revalidatePath` calls,
+ * return the result. All of the actual refund/payout-safeguard logic lives
+ * in `cancelBookingCore` now, shared with the new
+ * `/api/bookings/[id]/cancel` Route Handler that mobile's `cancelBooking`
+ * calls (mobile has no way to safely hold the Stripe secret key or
+ * service-role key itself). Behavior for an existing logged-in web user is
+ * unchanged — same checks, same copy, same refund/idempotency logic, just
+ * relocated.
  */
 export async function cancelBooking(bookingId: string): Promise<BookingActionState> {
   const supabase = await createClient();
@@ -181,128 +196,11 @@ export async function cancelBooking(bookingId: string): Promise<BookingActionSta
       return { status: "error", message: COPY.sessionExpired };
     }
 
-    const { data: booking } = await supabase
-      .from("bookings")
-      .select("id, status, renter_id, listing_id, start_date, end_date")
-      .eq("id", bookingId)
-      .maybeSingle();
-
-    if (!booking) {
-      return { status: "error", message: COPY.noPermission };
-    }
-
-    const isRenter = booking.renter_id === user.id;
-    let isOwner = false;
-    if (!isRenter) {
-      const { data: listing } = await supabase
-        .from("listings")
-        .select("owner_id")
-        .eq("id", booking.listing_id)
-        .maybeSingle();
-      isOwner = listing?.owner_id === user.id;
-    }
-
-    if (!isRenter && !isOwner) {
-      return { status: "error", message: COPY.noPermission };
-    }
-
-    // Refunds (payments-spec-phase2.md §8) need this row regardless of which
-    // branch below runs, and payments-spec-phase4.md §8's new transferred
-    // check (right below) needs it too — fetched once, ahead of both. A
-    // `pending` (never-completed) checkout, or no `payments` row at all, has
-    // nothing to refund — this select uses the user's own session client,
-    // not the service-role client: RLS's "payments_select_participant"
-    // policy already permits it (isRenter/isOwner, just re-verified above).
-    const { data: payment } = await supabase
-      .from("payments")
-      .select("id, status, stripe_payment_intent_id, amount_total_cents")
-      .eq("booking_id", bookingId)
-      .maybeSingle();
-
-    // M14 fix: this is the real authorization boundary (the UI's "Cancel
-    // request" button is UX only — same convention as every other action in
-    // this file), so the "an already-ended approved booking can't be
-    // cancelled" rule has to live here too, not just in the two pages that
-    // render the button. Without this, a hand-built request could still
-    // cancel a completed rental even after the button was hidden — which
-    // would also silently break review eligibility, since createReview and
-    // /bookings/mine's review slot both require `status = 'approved'`.
-    //
-    // payments-spec-phase4.md §8: once a payout has actually been
-    // transferred to the owner (now possible *before* end_date, via
-    // confirmPickup), refunding the original charge would need Stripe to
-    // reverse the associated Transfer first — real additional complexity
-    // this phase doesn't build. So a `transferred` payment blocks
-    // cancellation through the app entirely, same copy as the end-date
-    // cutoff below.
-    const allowed =
-      payment?.status !== "transferred" &&
-      ((booking.status === "pending" && isRenter) ||
-        (booking.status === "approved" && (isRenter || isOwner) && booking.end_date >= todayISODate()));
-
-    if (!allowed) {
-      return { status: "error", message: COPY.cannotCancelTransferred };
-    }
-
-    if (payment?.status === "succeeded") {
-      if (!payment.stripe_payment_intent_id) {
-        console.error("cancelBooking: succeeded payment missing payment_intent id", payment.id);
-        return { status: "error", message: "Could not process refund. Please try again." };
-      }
-
-      const hours = hoursUntil(booking.start_date);
-      const isFullRefund = hours >= 48;
-
-      try {
-        const stripe = getStripe();
-        await stripe.refunds.create({
-          payment_intent: payment.stripe_payment_intent_id,
-          // Full refund: omit `amount` entirely (refunds the whole charge).
-          // Partial (<48h): 50% of what the renter was actually charged,
-          // per spec §8 — comes out of the platform's own Stripe balance,
-          // no Transfer to the owner has happened yet in this architecture.
-          ...(isFullRefund ? {} : { amount: Math.round(payment.amount_total_cents * 0.5) }),
-        });
-      } catch (err) {
-        console.error("cancelBooking: stripe refund failed", err);
-        return { status: "error", message: "Could not process refund. Please try again." };
-      }
-
-      // Service-role write: `payments` has no `authenticated`-role update
-      // policy at all (spec §3) — every write to it happens exclusively
-      // through server-side service-role code.
-      const service = createServiceClient();
-      const { error: paymentUpdateError } = await service
-        .from("payments")
-        .update({ status: isFullRefund ? "refunded" : "partially_refunded" })
-        .eq("id", payment.id);
-
-      if (paymentUpdateError) {
-        // The refund already succeeded on Stripe's side at this point — not
-        // recording it is a data-consistency bug worth logging loudly, but
-        // the money has genuinely moved, so the booking cancellation below
-        // still proceeds (the alternative — leaving the booking `approved`
-        // after a real refund already happened — would be worse).
-        console.error(
-          "cancelBooking: refund succeeded on Stripe but payments row update failed",
-          paymentUpdateError,
-        );
-      }
-    }
-
-    const { error } = await supabase
-      .from("bookings")
-      .update({ status: "cancelled" })
-      .eq("id", bookingId);
-
-    if (error) {
-      console.error(error);
-      return { status: "error", message: "Could not cancel this booking. Please try again." };
-    }
+    const result = await cancelBookingCore(bookingId, user.id);
 
     revalidatePath("/bookings/mine");
     revalidatePath("/bookings/owner-requests");
-    return { status: "success" };
+    return result;
   } catch (err) {
     console.error("cancelBooking: unexpected error", err);
     return { status: "error", message: "Could not cancel this booking. Please try again." };
@@ -376,6 +274,15 @@ export async function approveBooking(bookingId: string): Promise<BookingActionSt
       return { status: "error", message: "This request can no longer be approved." };
     }
 
+    // Audit fixes batch 1, item 6: nothing previously stopped an owner from
+    // approving a `pending` request whose `end_date` is already in the past
+    // (sat unanswered for weeks) — that's instantly eligible for
+    // createCheckoutSession and the payout cron. Guard before the overlap
+    // re-check below.
+    if (booking.end_date < todayISODate()) {
+      return { status: "error", message: COPY.requestExpired };
+    }
+
     // Checkpoint 2 (spec §4) — the real safety net. Must run, and be checked,
     // before the UPDATE below: two pending requests can overlap each other
     // (checkpoint 1 never blocks pending-vs-pending), so this re-check against
@@ -406,6 +313,20 @@ export async function approveBooking(bookingId: string): Promise<BookingActionSt
       .eq("id", bookingId);
 
     if (error) {
+      // Audit fixes batch 1, item 2: the application-level checkpoint-2
+      // re-check above is a genuine read-then-write race — two
+      // approveBooking calls on two different pending requests for
+      // overlapping dates, fired close enough together, could both pass
+      // the check before either UPDATE lands. The new
+      // bookings_no_overlapping_approved exclusion constraint
+      // (00000000000018_bookings_no_overlap_constraint.sql) is the real,
+      // DB-level backstop — Postgres reports a race lost against it as
+      // error code 23P01 (exclusion_violation). Surface the same friendly
+      // conflict copy as the application-level check instead of a raw DB
+      // error in that specific case.
+      if (error.code === "23P01") {
+        return { status: "error", message: COPY.conflictAtApproval };
+      }
       console.error(error);
       return { status: "error", message: "Could not approve this request. Please try again." };
     }
