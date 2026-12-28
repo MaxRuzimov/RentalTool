@@ -122,13 +122,25 @@ export async function GET(request: Request): Promise<Response> {
         // account's. Fallback to a plain Transfer (draws from the
         // platform's general available balance) only for the gap spec §4
         // calls out: a payment whose charge id was never captured.
-        const transfer = await stripe.transfers.create({
-          amount: row.amount_rental_cents,
-          currency: "cad",
-          destination: stripeAccount.stripe_account_id,
-          transfer_group: bookingId,
-          ...(row.stripe_charge_id ? { source_transaction: row.stripe_charge_id } : {}),
-        });
+        //
+        // Idempotency key keyed on booking id (code review finding): without
+        // it, a Transfer that succeeds but is followed by a failed
+        // `payments`/`bookings` update below leaves `completed_at` null, so
+        // the next run's eligibility query would select this exact booking
+        // again and call `transfers.create` a second time — a real
+        // duplicate movement of money. With the key, Stripe returns the
+        // same Transfer object for a retried call instead of creating a
+        // second one.
+        const transfer = await stripe.transfers.create(
+          {
+            amount: row.amount_rental_cents,
+            currency: "cad",
+            destination: stripeAccount.stripe_account_id,
+            transfer_group: bookingId,
+            ...(row.stripe_charge_id ? { source_transaction: row.stripe_charge_id } : {}),
+          },
+          { idempotencyKey: `payout-${bookingId}` },
+        );
 
         // Both updates mark this booking "done" (spec §5) — completed_at is
         // this job's own idempotency guard for its next run. If either
