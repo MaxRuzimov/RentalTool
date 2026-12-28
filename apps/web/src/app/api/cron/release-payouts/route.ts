@@ -1,20 +1,13 @@
 import { createServiceClient } from "@/lib/supabase/service";
-import { getStripe } from "@/lib/payments/stripe";
 import { todayISODate } from "@/lib/bookings/pricing";
+import { releasePayoutForBooking } from "@/lib/payments/payout";
 
 // Stripe SDK needs Node, not Edge — same reasoning as the webhook route.
 export const runtime = "nodejs";
 
 type EligiblePayment = {
-  id: string;
-  stripe_charge_id: string | null;
-  amount_rental_cents: number;
   booking_id: string;
-  bookings: {
-    id: string;
-    listing_id: string;
-    listings: { id: string; owner_id: string } | null;
-  } | null;
+  bookings: { id: string; listings: { owner_id: string } | null } | null;
 };
 
 /**
@@ -26,6 +19,16 @@ type EligiblePayment = {
  * own scheduler hitting this route, authenticated only by `CRON_SECRET`
  * below, same posture as the Stripe webhook route is authenticated only by
  * its signature check.
+ *
+ * Phase 4 refactor (payments-spec-phase4.md §7): the actual
+ * Transfer-and-DB-update logic now lives in `releasePayoutForBooking`,
+ * shared with `confirmPickup`'s instant-release path. This route keeps its
+ * own eligibility query and its own owner-payout-readiness pre-filter (not
+ * duplicated in `releasePayoutForBooking`'s own internal check) so an owner
+ * who simply isn't payout-ready yet still isn't counted/logged as a
+ * "failed" release — same distinction Phase 3 already drew between "not
+ * ready" (skip silently, retried automatically next run) and a genuine
+ * per-row failure.
  */
 export async function GET(request: Request): Promise<Response> {
   const cronSecret = process.env.CRON_SECRET;
@@ -39,7 +42,6 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   const supabase = createServiceClient();
-  const stripe = getStripe();
 
   let processed = 0;
   let failed = 0;
@@ -55,9 +57,7 @@ export async function GET(request: Request): Promise<Response> {
     // separate query below instead.
     const { data: candidates, error } = await supabase
       .from("payments")
-      .select(
-        "id, stripe_charge_id, amount_rental_cents, booking_id, bookings!inner(id, listing_id, listings(id, owner_id))",
-      )
+      .select("booking_id, bookings!inner(id, listings(owner_id))")
       .eq("status", "succeeded")
       .eq("bookings.status", "approved")
       .lt("bookings.end_date", todayISODate())
@@ -84,7 +84,7 @@ export async function GET(request: Request): Promise<Response> {
 
     const { data: stripeAccounts, error: accountsError } = await supabase
       .from("stripe_accounts")
-      .select("user_id, stripe_account_id, payouts_enabled")
+      .select("user_id, payouts_enabled")
       .in("user_id", ownerIds);
 
     if (accountsError) {
@@ -99,7 +99,7 @@ export async function GET(request: Request): Promise<Response> {
       const ownerId = row.bookings?.listings?.owner_id;
 
       if (!bookingId || !ownerId) {
-        console.error("release-payouts: candidate missing booking/listing data", row.id);
+        console.error("release-payouts: candidate missing booking/listing data", row.booking_id);
         failed++;
         continue;
       }
@@ -108,82 +108,20 @@ export async function GET(request: Request): Promise<Response> {
       // approval (spec §7, out of scope) simply isn't picked up this run —
       // `completed_at` stays null, so this booking is still eligible and
       // gets retried automatically once the owner's account is fixed. Not
-      // a failure, just not ready; must not be counted or logged as one,
-      // and (critically) must never reach the Transfer call below.
-      const stripeAccount = accountByOwnerId.get(ownerId);
-      if (!stripeAccount?.payouts_enabled) {
+      // a failure, just not ready; must not be counted or logged as one.
+      if (!accountByOwnerId.get(ownerId)?.payouts_enabled) {
         continue;
       }
 
-      try {
-        // source_transaction (spec §4) ties the Transfer to the original
-        // charge — correct for "separate charges and transfers" so a later
-        // dispute debits the platform's balance, not the connected
-        // account's. Fallback to a plain Transfer (draws from the
-        // platform's general available balance) only for the gap spec §4
-        // calls out: a payment whose charge id was never captured.
-        //
-        // Idempotency key keyed on booking id (code review finding): without
-        // it, a Transfer that succeeds but is followed by a failed
-        // `payments`/`bookings` update below leaves `completed_at` null, so
-        // the next run's eligibility query would select this exact booking
-        // again and call `transfers.create` a second time — a real
-        // duplicate movement of money. With the key, Stripe returns the
-        // same Transfer object for a retried call instead of creating a
-        // second one.
-        const transfer = await stripe.transfers.create(
-          {
-            amount: row.amount_rental_cents,
-            currency: "cad",
-            destination: stripeAccount.stripe_account_id,
-            transfer_group: bookingId,
-            ...(row.stripe_charge_id ? { source_transaction: row.stripe_charge_id } : {}),
-          },
-          { idempotencyKey: `payout-${bookingId}` },
-        );
-
-        // Both updates mark this booking "done" (spec §5) — completed_at is
-        // this job's own idempotency guard for its next run. If either
-        // write fails here the Transfer has still genuinely happened on
-        // Stripe's side; log loudly rather than throw, since re-running
-        // this booking next time (completed_at never got set) would
-        // double-transfer it — a bug worth a human looking at, not a
-        // silent retry.
-        const { error: paymentUpdateError } = await supabase
-          .from("payments")
-          .update({ status: "transferred", stripe_transfer_id: transfer.id })
-          .eq("id", row.id);
-
-        if (paymentUpdateError) {
-          console.error(
-            "release-payouts: payment row update failed after a real transfer succeeded",
-            bookingId,
-            transfer.id,
-            paymentUpdateError,
-          );
-        }
-
-        const { error: bookingUpdateError } = await supabase
-          .from("bookings")
-          .update({ completed_at: new Date().toISOString() })
-          .eq("id", bookingId);
-
-        if (bookingUpdateError) {
-          console.error(
-            "release-payouts: booking.completed_at update failed after a real transfer succeeded",
-            bookingId,
-            transfer.id,
-            bookingUpdateError,
-          );
-        }
-
+      const result = await releasePayoutForBooking(bookingId);
+      if (result.status === "success") {
         processed++;
-      } catch (err) {
+      } else {
         // One owner's bad Connect state (or any other per-row Stripe
         // failure) must not block the rest of the batch (spec §5/§6) — log
         // and move on; completed_at was never set, so tomorrow's run
         // retries this exact booking.
-        console.error("release-payouts: transfer failed", bookingId, err);
+        console.error("release-payouts: transfer failed", bookingId, result.message);
         failed++;
       }
     }

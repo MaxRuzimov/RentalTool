@@ -5,7 +5,14 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getStripe } from "@/lib/payments/stripe";
+import { releasePayoutForBooking } from "@/lib/payments/payout";
 import { todayISODate, hoursUntil } from "@/lib/bookings/pricing";
+
+// Attempt lockout threshold (payments-spec-phase4.md §4.5) — five attempts
+// against a 6-digit (1-in-1,000,000) space keeps a dishonest owner's
+// self-dealing brute-force chance negligible (~0.0005%) while still
+// tolerating a couple of genuine typos.
+const PIN_MAX_ATTEMPTS = 5;
 
 export type BookingActionState = {
   status: "idle" | "success" | "error";
@@ -28,6 +35,20 @@ const COPY = {
   noPermission: "You do not have permission to manage this booking.",
   // spec docs/design/payments-spec-phase2.md §5.
   payoutsNotReady: "Set up payouts before approving requests — visit your profile to connect Stripe.",
+  // spec docs/design/payments-spec-phase4.md §8 — a transferred payout can't
+  // be clawed back through the app (Stripe would need the Transfer reversed
+  // before/with the refund, which this phase doesn't build), so this reuses
+  // the existing end-date-cutoff copy rather than inventing a new message.
+  cannotCancelTransferred: "This booking can no longer be cancelled.",
+  // spec docs/design/payments-spec-phase4.md §4.
+  pickupAlreadyConfirmed: "Already confirmed.",
+  pickupNotApproved: "This booking isn't ready for pickup confirmation yet.",
+  pickupNoPayment: "This booking hasn't been paid for yet.",
+  pickupLockedOut:
+    "Too many incorrect attempts. The payout will still release automatically once the rental ends.",
+  pickupWrongPin: "Incorrect PIN, please try again.",
+  pickupConfirmedPending: "Confirmed — payout pending, will complete automatically.",
+  pickupConfirmedPaid: "Confirmed — payout sent.",
 };
 
 function parseDates(formData: FormData): { start_date: string; end_date: string } | { error: string } {
@@ -185,28 +206,9 @@ export async function cancelBooking(bookingId: string): Promise<BookingActionSta
       return { status: "error", message: COPY.noPermission };
     }
 
-    // M14 fix: this is the real authorization boundary (the UI's "Cancel
-    // request" button is UX only — same convention as every other action in
-    // this file), so the "an already-ended approved booking can't be
-    // cancelled" rule has to live here too, not just in the two pages that
-    // render the button. Without this, a hand-built request could still
-    // cancel a completed rental even after the button was hidden — which
-    // would also silently break review eligibility, since createReview and
-    // /bookings/mine's review slot both require `status = 'approved'`.
-    const allowed =
-      (booking.status === "pending" && isRenter) ||
-      (booking.status === "approved" && (isRenter || isOwner) && booking.end_date >= todayISODate());
-
-    if (!allowed) {
-      return { status: "error", message: "This booking can no longer be cancelled." };
-    }
-
-    // Refunds (payments-spec-phase2.md §8), wired in ahead of the
-    // `bookings.status` update below: if this booking has a `payments` row
-    // with `status === 'succeeded'`, the matching Stripe refund must
-    // succeed BEFORE the booking is flipped to `cancelled` — if the refund
-    // API call fails, this returns an error and leaves both the booking and
-    // payment untouched, so the two can never disagree with each other. A
+    // Refunds (payments-spec-phase2.md §8) need this row regardless of which
+    // branch below runs, and payments-spec-phase4.md §8's new transferred
+    // check (right below) needs it too — fetched once, ahead of both. A
     // `pending` (never-completed) checkout, or no `payments` row at all, has
     // nothing to refund — this select uses the user's own session client,
     // not the service-role client: RLS's "payments_select_participant"
@@ -216,6 +218,31 @@ export async function cancelBooking(bookingId: string): Promise<BookingActionSta
       .select("id, status, stripe_payment_intent_id, amount_total_cents")
       .eq("booking_id", bookingId)
       .maybeSingle();
+
+    // M14 fix: this is the real authorization boundary (the UI's "Cancel
+    // request" button is UX only — same convention as every other action in
+    // this file), so the "an already-ended approved booking can't be
+    // cancelled" rule has to live here too, not just in the two pages that
+    // render the button. Without this, a hand-built request could still
+    // cancel a completed rental even after the button was hidden — which
+    // would also silently break review eligibility, since createReview and
+    // /bookings/mine's review slot both require `status = 'approved'`.
+    //
+    // payments-spec-phase4.md §8: once a payout has actually been
+    // transferred to the owner (now possible *before* end_date, via
+    // confirmPickup), refunding the original charge would need Stripe to
+    // reverse the associated Transfer first — real additional complexity
+    // this phase doesn't build. So a `transferred` payment blocks
+    // cancellation through the app entirely, same copy as the end-date
+    // cutoff below.
+    const allowed =
+      payment?.status !== "transferred" &&
+      ((booking.status === "pending" && isRenter) ||
+        (booking.status === "approved" && (isRenter || isOwner) && booking.end_date >= todayISODate()));
+
+    if (!allowed) {
+      return { status: "error", message: COPY.cannotCancelTransferred };
+    }
 
     if (payment?.status === "succeeded") {
       if (!payment.stripe_payment_intent_id) {
@@ -450,5 +477,139 @@ export async function declineBooking(bookingId: string): Promise<BookingActionSt
   } catch (err) {
     console.error("declineBooking: unexpected error", err);
     return { status: "error", message: "Could not decline this request. Please try again." };
+  }
+}
+
+/**
+ * Confirms pickup (owner-only, payments-spec-phase4.md §4): the owner enters
+ * the PIN the renter handed over in person (after inspecting the tool) and,
+ * on a match, the payout releases immediately via `releasePayoutForBooking`
+ * — the same Transfer logic Phase 3's daily cron job uses as its fallback
+ * for a PIN that's never confirmed.
+ *
+ * Same conventions as approveBooking/declineBooking: re-verify session,
+ * re-verify the caller owns the listing behind this booking, try/catch
+ * backstop, friendly COPY messages.
+ */
+export async function confirmPickup(bookingId: string, enteredPin: string): Promise<BookingActionState> {
+  const supabase = await createClient();
+
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return { status: "error", message: COPY.sessionExpired };
+    }
+
+    const { data: booking } = await supabase
+      .from("bookings")
+      .select("id, status, listing_id")
+      .eq("id", bookingId)
+      .maybeSingle();
+
+    if (!booking) {
+      return { status: "error", message: COPY.noPermission };
+    }
+
+    const { data: listing } = await supabase
+      .from("listings")
+      .select("owner_id")
+      .eq("id", booking.listing_id)
+      .maybeSingle();
+
+    if (!listing || listing.owner_id !== user.id) {
+      return { status: "error", message: COPY.noPermission };
+    }
+
+    if (booking.status !== "approved") {
+      return { status: "error", message: COPY.pickupNotApproved };
+    }
+
+    // The user's own session client is fine here — payments_select_participant
+    // already permits the owner to read this (just re-verified above).
+    const { data: payment } = await supabase
+      .from("payments")
+      .select("status")
+      .eq("booking_id", bookingId)
+      .maybeSingle();
+
+    if (payment?.status === "transferred") {
+      // Idempotent — matches the UI's own "already confirmed" state (§5):
+      // a second submit (e.g. a slow network retry) isn't an error.
+      return { status: "success", message: COPY.pickupAlreadyConfirmed };
+    }
+
+    if (payment?.status !== "succeeded") {
+      return { status: "error", message: COPY.pickupNoPayment };
+    }
+
+    // The owner has no RLS-granted read path to booking_pickup_pins at all,
+    // by design (spec §2) — this Server Action's own server-side code is
+    // the only thing allowed to read the real value, purely for comparison,
+    // and must never echo it back in any response.
+    const service = createServiceClient();
+    const { data: pinRow, error: pinFetchError } = await service
+      .from("booking_pickup_pins")
+      .select("pin, attempts, confirmed_at")
+      .eq("booking_id", bookingId)
+      .maybeSingle();
+
+    if (pinFetchError || !pinRow) {
+      console.error("confirmPickup: failed to fetch pickup pin", bookingId, pinFetchError);
+      return { status: "error", message: "Could not verify this PIN. Please try again." };
+    }
+
+    // Attempt lockout (spec §4.5): checked before comparing or incrementing
+    // further, so a 6th attempt — even the genuinely correct PIN — is
+    // rejected without ever touching `attempts` or `confirmed_at` again.
+    if (pinRow.attempts >= PIN_MAX_ATTEMPTS) {
+      return { status: "error", message: COPY.pickupLockedOut };
+    }
+
+    if (enteredPin !== pinRow.pin) {
+      const { error: attemptError } = await service
+        .from("booking_pickup_pins")
+        .update({ attempts: pinRow.attempts + 1 })
+        .eq("booking_id", bookingId);
+
+      if (attemptError) {
+        console.error("confirmPickup: failed to record incorrect attempt", bookingId, attemptError);
+      }
+
+      return { status: "error", message: COPY.pickupWrongPin };
+    }
+
+    // Record of "the correct PIN was entered," independent of whether the
+    // payout transfer itself succeeds below (spec §4.7).
+    const { error: confirmError } = await service
+      .from("booking_pickup_pins")
+      .update({ confirmed_at: new Date().toISOString() })
+      .eq("booking_id", bookingId);
+
+    if (confirmError) {
+      console.error("confirmPickup: failed to record confirmed_at", bookingId, confirmError);
+    }
+
+    const payoutResult = await releasePayoutForBooking(bookingId);
+
+    revalidatePath("/bookings/owner-requests");
+    revalidatePath("/bookings/mine");
+
+    if (payoutResult.status === "success") {
+      return { status: "success", message: COPY.pickupConfirmedPaid };
+    }
+
+    // The PIN match is real and recorded either way — Phase 3's daily cron
+    // will pick this exact booking up on its next run since `completed_at`
+    // stays null when the transfer attempt fails (e.g. the owner's
+    // payouts_enabled somehow lapsed since approval — an existing,
+    // already-documented Phase 3 §7 edge case).
+    console.error("confirmPickup: payout release failed after a confirmed pin", bookingId, payoutResult.message);
+    return { status: "success", message: COPY.pickupConfirmedPending };
+  } catch (err) {
+    console.error("confirmPickup: unexpected error", err);
+    return { status: "error", message: "Could not confirm pickup. Please try again." };
   }
 }

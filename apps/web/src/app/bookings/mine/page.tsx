@@ -7,6 +7,8 @@ import BookingListingRow from "@/components/bookings/BookingListingRow";
 import CancelBookingButton from "@/components/bookings/CancelBookingButton";
 import PayNowButton from "@/components/bookings/PayNowButton";
 import ContactInfo from "@/components/bookings/ContactInfo";
+import PickupPinBox from "@/components/bookings/PickupPinBox";
+import PickedUpBadge from "@/components/bookings/PickedUpBadge";
 import ReviewRowSlot from "@/components/reviews/ReviewRowSlot";
 import EmptyState from "@/components/ui/EmptyState";
 import { todayISODate } from "@/lib/bookings/pricing";
@@ -106,6 +108,27 @@ export default async function MyBookingsPage({
       : { data: [] as { booking_id: string; status: string }[] };
   const paymentByBookingId = new Map((paymentRows ?? []).map((p) => [p.booking_id, p.status]));
 
+  // Pickup-PIN reveal (payments-spec-phase4.md §5) — only fetched for rows
+  // where the renter is actually eligible to see one (approved + non-hourly
+  // + payment succeeded, same scoping as showPayNow above), via the
+  // booking-scoped booking_pickup_pin() RPC (§2's SECURITY DEFINER
+  // boundary) — never a general table read.
+  const pinEligibleIds = bookings
+    .filter(
+      (b) =>
+        b.status === "approved" &&
+        b.listings?.price_unit !== "hour" &&
+        paymentByBookingId.get(b.id) === "succeeded",
+    )
+    .map((b) => b.id);
+  const pinByBookingId = new Map<string, string>();
+  await Promise.all(
+    pinEligibleIds.map(async (id) => {
+      const { data } = await supabase.rpc("booking_pickup_pin", { booking_id: id });
+      if (data) pinByBookingId.set(id, data);
+    }),
+  );
+
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
       <div className="relative mb-6 overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-primary/15 via-surface-muted to-accent/10 px-4 py-6 sm:px-6 sm:py-8">
@@ -176,7 +199,28 @@ export default async function MyBookingsPage({
             const showPayNow =
               booking.status === "approved" &&
               paymentStatus !== "succeeded" &&
+              // Phase 4 fix: `transferred` is a second terminal "already
+              // paid" status (payments-spec-phase4.md — a payout can now
+              // release before `end_date`, via confirmPickup, so a
+              // transferred payment can coexist with a still-`approved`,
+              // not-yet-ended booking). Without this, "Pay now" would
+              // reappear on an already-paid-and-paid-out booking.
+              paymentStatus !== "transferred" &&
               listing.price_unit !== "hour";
+            const isPaid = paymentStatus === "succeeded" || paymentStatus === "transferred";
+
+            // Pickup PIN / picked-up indicator (payments-spec-phase4.md §5)
+            // — additive, independent of the review/contact slot below.
+            // `pinByBookingId` was only populated for eligible rows above
+            // (still `succeeded`, not yet `transferred`), so a present pin
+            // here already implies eligibility; no re-check needed.
+            const pin = pinByBookingId.get(booking.id);
+            const pickupNode =
+              paymentStatus === "transferred" ? (
+                <PickedUpBadge />
+              ) : pin ? (
+                <PickupPinBox pin={pin} ownerName={contactByBookingId.get(booking.id)?.full_name ?? null} />
+              ) : undefined;
 
             // Review slot (spec §7.1) — mutually exclusive with the M5
             // ContactInfo line in the same slot: contact only shows while
@@ -214,18 +258,23 @@ export default async function MyBookingsPage({
                   ) : undefined
                 }
                 contact={
-                  showReviewSlot ? (
-                    <ReviewRowSlot
-                      bookingId={booking.id}
-                      eligible={reviewEligible}
-                      review={existingReview}
-                    />
-                  ) : booking.status === "approved" ? (
-                    <ContactInfo
-                      fullName={contact?.full_name ?? null}
-                      phone={contact?.phone ?? null}
-                      isPaid={paymentStatus === "succeeded"}
-                    />
+                  showReviewSlot || booking.status === "approved" || pickupNode ? (
+                    <>
+                      {showReviewSlot ? (
+                        <ReviewRowSlot
+                          bookingId={booking.id}
+                          eligible={reviewEligible}
+                          review={existingReview}
+                        />
+                      ) : booking.status === "approved" ? (
+                        <ContactInfo
+                          fullName={contact?.full_name ?? null}
+                          phone={contact?.phone ?? null}
+                          isPaid={isPaid}
+                        />
+                      ) : null}
+                      {pickupNode}
+                    </>
                   ) : undefined
                 }
               />
