@@ -9,6 +9,8 @@ import CancelBookingButton from "@/components/bookings/CancelBookingButton";
 import ApproveDeclineButtons from "@/components/bookings/ApproveDeclineButtons";
 import ContactInfo from "@/components/bookings/ContactInfo";
 import PaymentBadge from "@/components/bookings/PaymentBadge";
+import ConfirmPickupForm from "@/components/bookings/ConfirmPickupForm";
+import PickedUpBadge from "@/components/bookings/PickedUpBadge";
 import EmptyState from "@/components/ui/EmptyState";
 import { todayISODate } from "@/lib/bookings/pricing";
 
@@ -118,6 +120,19 @@ export default async function OwnerRequestsPage() {
     // no checkout flow this phase (§4), so the badge is skipped for them
     // rather than showing a permanently-stuck "Awaiting payment".
     const showPaymentBadge = booking.status === "approved" && listing.price_unit !== "hour";
+    const paymentStatus = paymentByBookingId.get(booking.id);
+    // Phase 4 fix: `transferred` is also a "paid" state (a payout can now
+    // release before end_date, via confirmPickup, so this coexists with a
+    // still-`approved` booking) — without this the badge would regress to
+    // "Awaiting payment" the moment a payout actually went out.
+    const isPaid = paymentStatus === "succeeded" || paymentStatus === "transferred";
+
+    // Pickup-PIN confirmation (payments-spec-phase4.md §5) — same
+    // eligibility as the payment badge, further scoped to "not yet
+    // transferred" for the form, and to "transferred" for the indicator
+    // that replaces it.
+    const showConfirmPickupForm = showPaymentBadge && paymentStatus === "succeeded";
+    const showPickedUpBadge = showPaymentBadge && paymentStatus === "transferred";
 
     let cancelOrApprove: ReactNode;
     if (section === "pending") {
@@ -133,7 +148,9 @@ export default async function OwnerRequestsPage() {
     const actions: ReactNode =
       showPaymentBadge || cancelOrApprove ? (
         <div className="flex flex-col items-end gap-2">
-          {showPaymentBadge && <PaymentBadge paid={paymentByBookingId.get(booking.id) === "succeeded"} />}
+          {showPaymentBadge && <PaymentBadge paid={isPaid} />}
+          {showConfirmPickupForm && <ConfirmPickupForm bookingId={booking.id} />}
+          {showPickedUpBadge && <PickedUpBadge />}
           {cancelOrApprove}
         </div>
       ) : undefined;
@@ -157,7 +174,7 @@ export default async function OwnerRequestsPage() {
             <ContactInfo
               fullName={contact?.full_name ?? null}
               phone={contact?.phone ?? null}
-              isPaid={paymentByBookingId.get(booking.id) === "succeeded"}
+              isPaid={isPaid}
             />
           ) : undefined
         }

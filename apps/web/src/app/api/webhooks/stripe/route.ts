@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/payments/stripe";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -90,6 +91,35 @@ export async function POST(request: Request): Promise<Response> {
       if (error) {
         console.error("stripe webhook: failed to mark payment succeeded", error);
         return new Response("Database error", { status: 500 });
+      }
+
+      // Pickup-PIN generation (payments-spec-phase4.md §3) — additive to the
+      // payments update above. `session.metadata.booking_id` is set by
+      // createCheckoutSession itself, so it's trusted the same way the
+      // `stripe_checkout_session_id` lookup above already is.
+      const bookingId = session.metadata?.booking_id ?? null;
+      if (bookingId) {
+        const pin = String(randomInt(0, 1_000_000)).padStart(6, "0");
+        // booking_id is the primary key, so a redelivered webhook event
+        // (Stripe retries) must not regenerate/overwrite a pin the renter
+        // may have already read and relayed to the owner. A plain `.insert`
+        // would throw a unique-violation on that conflict instead of
+        // no-opping, so this uses `.upsert(..., { ignoreDuplicates: true })`
+        // to get the same "no-op on conflict" idempotency posture as the
+        // payments update above.
+        const { error: pinError } = await supabase
+          .from("booking_pickup_pins")
+          .upsert({ booking_id: bookingId, pin }, { onConflict: "booking_id", ignoreDuplicates: true });
+
+        if (pinError) {
+          // Must never block marking the payment succeeded — log and
+          // continue. A missing pin here is recoverable the same way a
+          // missing charge id is (manual follow-up), not worth failing the
+          // whole webhook over.
+          console.error("stripe webhook: failed to create pickup pin", bookingId, pinError);
+        }
+      } else {
+        console.error("stripe webhook: checkout session missing booking_id metadata", session.id);
       }
     } else if (event.type === "checkout.session.expired") {
       const session = event.data.object as Stripe.Checkout.Session;

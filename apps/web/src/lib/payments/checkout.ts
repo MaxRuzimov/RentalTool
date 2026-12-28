@@ -116,7 +116,14 @@ export async function createCheckoutSession(bookingId: string): Promise<Checkout
       return { status: "error", message: "Could not start checkout. Please try again." };
     }
 
-    if (existingPayment?.status === "succeeded") {
+    if (existingPayment?.status === "succeeded" || existingPayment?.status === "transferred") {
+      // `transferred` (payments-spec-phase4.md — a payout can now release
+      // before end_date, via confirmPickup) must be treated the same as
+      // `succeeded` here, or a renter could call this action on an
+      // already-paid-and-paid-out booking, overwrite the payment row back
+      // to `pending`, and then use that to slip past cancelBooking's
+      // `transferred`-blocks-cancellation guard for a free cancellation
+      // after the owner was already paid (code review finding).
       return { status: "error", message: "This booking is already paid." };
     }
 
