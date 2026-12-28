@@ -29,6 +29,15 @@
 -- service-role JWT, never forgeable by an anon/authenticated client, same
 -- trust boundary every other service-role-only write in this codebase
 -- (payments, booking_pickup_pins) already relies on.
+--
+-- Code-review fix: the first version of this migration's `create or
+-- replace` was written directly off 00000000000004's original function body
+-- and silently dropped 00000000000015's own same-status carve-out for the
+-- release-payouts cron job's `completed_at` null->non-null write (status
+-- unchanged) — that carve-out is restored below, alongside this migration's
+-- new service-role cancellation carve-out. Without it, every payout release
+-- (Phase 3's cron AND Phase 4's instant pickup-PIN release) would silently
+-- fail to ever mark a booking `completed_at`, forever re-queuing it.
 create or replace function public.bookings_enforce_transition()
 returns trigger
 language plpgsql
@@ -46,6 +55,14 @@ begin
   end if;
 
   if new.status = old.status then
+    -- Payments Phase 3's release-payouts cron job (00000000000015): the one
+    -- legitimate same-status update, gated to the service-role connection.
+    if old.completed_at is null
+       and new.completed_at is not null
+       and current_user = 'service_role'
+    then
+      return new;
+    end if;
     raise exception 'bookings: % -> % is not a status change', old.status, new.status;
   end if;
 
