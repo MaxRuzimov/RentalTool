@@ -315,7 +315,7 @@ export async function approveBooking(bookingId: string): Promise<BookingActionSt
 
     const { data: listing } = await supabase
       .from("listings")
-      .select("owner_id")
+      .select("owner_id, price_unit")
       .eq("id", booking.listing_id)
       .maybeSingle();
 
@@ -326,17 +326,23 @@ export async function approveBooking(bookingId: string): Promise<BookingActionSt
     // Owner payout-readiness gate (payments-spec-phase2.md §5) — an owner
     // who hasn't completed Phase 1's Stripe Connect onboarding has no way
     // to ever be paid out once Phase 3 ships the Transfer, so a request
-    // can't be approved into a paid-checkout flow for them. Pure additive
-    // guard clause: doesn't change the existing overlap-check or
-    // `bookings.status` update logic below at all.
-    const { data: stripeAccount } = await supabase
-      .from("stripe_accounts")
-      .select("payouts_enabled")
-      .eq("user_id", user.id)
-      .maybeSingle();
+    // can't be approved into a paid-checkout flow for them. Scoped to
+    // non-hourly listings only: hourly-priced listings have no checkout
+    // flow at all this phase (spec §4, createCheckoutSession rejects them),
+    // so Stripe onboarding has no bearing on them — gating their approval
+    // on it would be a regression on the existing, previously-unconditional
+    // free approval workflow. Pure additive guard clause otherwise: doesn't
+    // change the existing overlap-check or `bookings.status` update logic.
+    if (listing.price_unit !== "hour") {
+      const { data: stripeAccount } = await supabase
+        .from("stripe_accounts")
+        .select("payouts_enabled")
+        .eq("user_id", user.id)
+        .maybeSingle();
 
-    if (!stripeAccount?.payouts_enabled) {
-      return { status: "error", message: COPY.payoutsNotReady };
+      if (!stripeAccount?.payouts_enabled) {
+        return { status: "error", message: COPY.payoutsNotReady };
+      }
     }
 
     if (booking.status !== "pending") {
