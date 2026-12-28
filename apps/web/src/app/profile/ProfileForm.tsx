@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import Spinner from "@/components/ui/Spinner";
@@ -149,6 +151,18 @@ export default function ProfileForm({
 
           <SaveButton />
         </form>
+
+        {/* Payments Phase 1 (docs/design/payments-spec.md §3.2): an
+            owner-only settings surface, deliberately not promoted to the
+            main header nav — just linked from here, same as the rest of
+            this page's account-management actions. */}
+        <Link
+          href="/profile/payouts"
+          className="mt-6 flex items-center justify-between rounded-2xl border border-line bg-surface/60 px-4 py-3 text-sm font-medium text-foreground backdrop-blur-sm transition-colors hover:bg-surface-muted"
+        >
+          Payouts
+          <ArrowRight className="h-4 w-4 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
+        </Link>
       </div>
     </div>
   );
