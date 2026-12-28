@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Wrench } from "lucide-react";
+import { Menu, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { logout } from "@/lib/auth/actions";
 import { todayISODate } from "@/lib/bookings/pricing";
@@ -70,7 +70,7 @@ export default async function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line bg-background/70 px-4 py-4 backdrop-blur-md sm:px-6">
+    <header className="sticky top-0 z-10 flex items-center justify-between gap-x-3 border-b border-line bg-background/70 px-4 py-4 backdrop-blur-md sm:px-6 relative">
       <Link
         href="/"
         className="flex items-center gap-2 rounded-sm font-display text-base font-bold tracking-tight text-accent transition-colors hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
@@ -81,7 +81,16 @@ export default async function Header() {
         RentalTool
       </Link>
 
-      <nav className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 text-sm font-medium">
+      <input type="checkbox" id="nav-toggle" className="peer hidden" />
+      <label
+        htmlFor="nav-toggle"
+        aria-label="Toggle menu"
+        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line text-zinc-600 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:hidden dark:text-zinc-300"
+      >
+        <Menu className="h-5 w-5" aria-hidden="true" />
+      </label>
+
+      <nav className="absolute inset-x-0 top-full hidden flex-col gap-3 border-b border-line bg-background px-4 py-4 text-sm font-medium peer-checked:flex sm:static sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-x-4 sm:gap-y-2 sm:border-b-0 sm:bg-transparent sm:p-0">
         <Link
           href="/listings"
           className="rounded-sm text-zinc-600 hover:text-primary hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-zinc-300"
