@@ -1,0 +1,13 @@
+-- Audit fixes batch 1, item 10 (docs/design/audit-fixes-batch1-spec.md):
+-- the location geocode cache was writable by any authenticated user — the
+-- "Authenticated users can add geocode cache entries" INSERT policy
+-- (00000000000009_listing_location_map.sql) let any logged-in user insert
+-- an arbitrary (location_key, lat, lng) row, poisoning the map pin for
+-- every future listing typed with that location string.
+--
+-- Fix: drop that INSERT policy (the read policy stays — reading the cache
+-- is still fine for any authenticated user). geocodeLocation's cache-write
+-- path now uses a service-role client instead of the caller's session
+-- client (apps/web/src/lib/listings/geocode.ts); reads stay on the session
+-- client.
+drop policy if exists "Authenticated users can add geocode cache entries" on public.geocode_cache;

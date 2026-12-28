@@ -22,6 +22,8 @@ type BookingRow = {
   start_date: string;
   end_date: string;
   status: string;
+  locked_price_amount: number | null;
+  locked_price_unit: string | null;
   listings: { title: string; price_amount: number; price_unit: string; category: string } | null;
 };
 
@@ -46,7 +48,7 @@ export default async function MyBookingsPage({
   const { data: bookingsData } = await supabase
     .from("bookings")
     .select(
-      "id, listing_id, start_date, end_date, status, listings(title, price_amount, price_unit, category)",
+      "id, listing_id, start_date, end_date, status, locked_price_amount, locked_price_unit, listings(title, price_amount, price_unit, category)",
     )
     .eq("renter_id", user.id)
     .order("created_at", { ascending: false });
@@ -117,7 +119,7 @@ export default async function MyBookingsPage({
     .filter(
       (b) =>
         b.status === "approved" &&
-        b.listings?.price_unit !== "hour" &&
+        (b.locked_price_unit ?? b.listings?.price_unit) !== "hour" &&
         paymentByBookingId.get(b.id) === "succeeded",
     )
     .map((b) => b.id);
@@ -176,6 +178,12 @@ export default async function MyBookingsPage({
           {bookings.map((booking) => {
             const listing = booking.listings;
             if (!listing) return null;
+            // Audit fixes batch 1, item 3: prefer the price locked onto the
+            // booking at request time over the listing's live price, so an
+            // owner editing the listing's price afterward never makes this
+            // page contradict what checkout.ts actually charges/charged.
+            const displayPriceAmount = booking.locked_price_amount ?? listing.price_amount;
+            const displayPriceUnit = booking.locked_price_unit ?? listing.price_unit;
             // M14 fix: an `approved` booking whose rental period has already
             // ended shouldn't still offer "Cancel request" — the rental
             // already happened. `today` (todayISODate(), computed once above
@@ -206,7 +214,7 @@ export default async function MyBookingsPage({
               // not-yet-ended booking). Without this, "Pay now" would
               // reappear on an already-paid-and-paid-out booking.
               paymentStatus !== "transferred" &&
-              listing.price_unit !== "hour";
+              displayPriceUnit !== "hour";
             const isPaid = paymentStatus === "succeeded" || paymentStatus === "transferred";
 
             // Pickup PIN / picked-up indicator (payments-spec-phase4.md §5)
@@ -240,8 +248,8 @@ export default async function MyBookingsPage({
                 coverUrl={coverByListingId.get(booking.listing_id) ?? null}
                 startDate={booking.start_date}
                 endDate={booking.end_date}
-                priceAmount={listing.price_amount}
-                priceUnit={listing.price_unit}
+                priceAmount={displayPriceAmount}
+                priceUnit={displayPriceUnit}
                 category={listing.category}
                 status={booking.status}
                 actions={

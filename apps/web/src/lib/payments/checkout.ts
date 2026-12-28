@@ -55,7 +55,7 @@ export async function createCheckoutSession(bookingId: string): Promise<Checkout
     const { data: booking } = await supabase
       .from("bookings")
       .select(
-        "id, status, renter_id, start_date, end_date, listings(price_amount, price_unit, title)",
+        "id, status, renter_id, start_date, end_date, locked_price_amount, locked_price_unit, listings(price_amount, price_unit, title)",
       )
       .eq("id", bookingId)
       .maybeSingle();
@@ -76,10 +76,19 @@ export async function createCheckoutSession(bookingId: string): Promise<Checkout
       return { status: "error", message: "This listing is no longer available." };
     }
 
+    // Audit fixes batch 1, item 3: prefer the price locked onto the booking
+    // at request-creation time (createBookingRequest) over the listing's
+    // live price — an owner editing the listing's price between approval
+    // and checkout must never change what the renter is actually charged.
+    // Falls back to the live `listings` value only for bookings created
+    // before this migration, which have no locked price at all.
+    const priceAmount = booking.locked_price_amount ?? listing.price_amount;
+    const priceUnit = booking.locked_price_unit ?? listing.price_unit;
+
     // Hourly carve-out (spec §4) — estimatePrice() has no deterministic
     // total for an hourly-priced listing; reject explicitly rather than
     // silently skipping payment or crashing on a missing total.
-    if (listing.price_unit === "hour") {
+    if (priceUnit === "hour") {
       return {
         status: "error",
         message: "Online payment isn't available for hourly-priced listings yet.",
@@ -87,7 +96,7 @@ export async function createCheckoutSession(bookingId: string): Promise<Checkout
     }
 
     const days = dayCount(booking.start_date, booking.end_date);
-    const estimate = estimatePrice(listing.price_amount, listing.price_unit, days);
+    const estimate = estimatePrice(priceAmount, priceUnit, days);
     if (estimate.kind === "hourly_no_total") {
       return {
         status: "error",

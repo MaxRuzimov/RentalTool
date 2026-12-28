@@ -8,8 +8,22 @@ import { useThemeColors } from "@/hooks/use-theme-colors";
  * including web's "You're approved!" callout (booking-approval-followup-
  * spec.md §B). Concept B §B.7: a soft `from-success/10 to-transparent`
  * gradient band, not a flat pastel block.
+ *
+ * Audit fixes batch 1, item 12: mirrors web's `isPaid` fix — a `succeeded`/
+ * `transferred` payments row means this booking was already paid online, so
+ * "arrange payment directly" would otherwise contradict that and confuse
+ * both parties. Defaults to false for hourly listings (no checkout flow
+ * this phase) and any caller that hasn't looked up payment status.
  */
-export default function ContactInfo({ fullName, phone }: { fullName: string | null; phone: string | null }) {
+export default function ContactInfo({
+  fullName,
+  phone,
+  isPaid = false,
+}: {
+  fullName: string | null;
+  phone: string | null;
+  isPaid?: boolean;
+}) {
   const colors = useThemeColors();
   const name = fullName || "the other party";
 
@@ -30,7 +44,9 @@ export default function ContactInfo({ fullName, phone }: { fullName: string | nu
           No phone number on file — contact via {name}&apos;s profile.
         </Text>
       )}
-      <Text style={{ color: colors.successForeground, fontSize: 12 }}>Arrange pickup and payment directly.</Text>
+      <Text style={{ color: colors.successForeground, fontSize: 12 }}>
+        {isPaid ? "Arrange pickup." : "Arrange pickup and payment directly."}
+      </Text>
     </LinearGradient>
   );
 }

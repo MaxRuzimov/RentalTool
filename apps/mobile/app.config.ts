@@ -12,6 +12,10 @@ import type { ExpoConfig } from "expo/config";
 // request.
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+// Audit fixes batch 1, item 8 — see src/lib/supabase/client.ts's
+// `API_BASE_URL` for why this one has an in-code default and isn't
+// required like the two Supabase vars above.
+const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? "https://rental-tool-web.vercel.app";
 
 if (!supabaseUrl || !supabaseAnonKey) {
   // eslint-disable-next-line no-console
@@ -127,6 +131,7 @@ const config: ExpoConfig = {
   extra: {
     supabaseUrl,
     supabaseAnonKey,
+    apiBaseUrl,
   },
 };
 

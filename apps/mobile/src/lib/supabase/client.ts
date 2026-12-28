@@ -35,3 +35,17 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     detectSessionInUrl: false,
   },
 });
+
+/**
+ * Base URL of the Next.js web app, for the handful of mobile calls that must
+ * go through a server route instead of straight to Supabase (audit fixes
+ * batch 1, item 8 — `cancelBooking`'s refund/payout logic needs secrets that
+ * only exist on the web server). Unlike `supabaseUrl` above (no in-code
+ * fallback — always required, since there's no sane default for "which
+ * Supabase project"), this one defaults to the real deployed web app, with
+ * `EXPO_PUBLIC_API_BASE_URL` in `.env.local` as the same kind of
+ * local-dev-override escape hatch `.env.local` already provides for the
+ * Supabase vars (e.g. pointing a simulator at `http://127.0.0.1:3000` while
+ * running `next dev` locally).
+ */
+export const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? "https://rental-tool-web.vercel.app";

@@ -43,6 +43,7 @@ export default function OwnerRequestsScreen() {
   const [contactByBookingId, setContactByBookingId] = useState<
     Map<string, { full_name: string | null; phone: string | null }>
   >(new Map());
+  const [paidByBookingId, setPaidByBookingId] = useState<Map<string, boolean>>(new Map());
 
   const fetchData = useCallback(async () => {
     if (!user) return;
@@ -83,6 +84,20 @@ export default function OwnerRequestsScreen() {
       }),
     );
     setContactByBookingId(contactMap);
+
+    // Audit fixes batch 1, item 12: same payment-status lookup as
+    // bookings/mine.tsx, so owner-side ContactInfo also stops saying
+    // "arrange payment directly" once a booking was paid online.
+    const bookingIds = rows.map((b) => b.id);
+    const { data: paymentRows } =
+      bookingIds.length > 0
+        ? await supabase.from("payments").select("booking_id, status").in("booking_id", bookingIds)
+        : { data: [] as { booking_id: string; status: string }[] };
+    setPaidByBookingId(
+      new Map(
+        (paymentRows ?? []).map((p) => [p.booking_id, p.status === "succeeded" || p.status === "transferred"]),
+      ),
+    );
   }, [user]);
 
   useEffect(() => {
@@ -144,7 +159,11 @@ export default function OwnerRequestsScreen() {
           topLabel={topLabel}
           contact={
             item.status === "approved" ? (
-              <ContactInfo fullName={contact?.full_name ?? null} phone={contact?.phone ?? null} />
+              <ContactInfo
+                fullName={contact?.full_name ?? null}
+                phone={contact?.phone ?? null}
+                isPaid={paidByBookingId.get(item.id) ?? false}
+              />
             ) : undefined
           }
           actions={

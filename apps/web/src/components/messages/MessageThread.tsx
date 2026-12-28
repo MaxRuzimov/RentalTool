@@ -2,9 +2,14 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { sendMessage } from "@/app/messages/actions";
+import { sendMessage, markConversationRead } from "@/app/messages/actions";
 import { isRedirectError } from "@/lib/forms/isRedirectError";
 import Spinner from "@/components/ui/Spinner";
+
+// Audit fixes batch 1, item 13: a burst of several realtime messages
+// arriving close together should only trigger one markConversationRead
+// call, not one per message.
+const MARK_READ_DEBOUNCE_MS = 1000;
 
 export type ThreadMessage = {
   id: string;
@@ -37,6 +42,7 @@ export default function MessageThread({
   const [error, setError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const seenIds = useRef<Set<string>>(new Set(initialMessages.map((m) => m.id)));
+  const markReadTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const supabase = createClient();
@@ -74,6 +80,24 @@ export default function MessageThread({
             if (seenIds.current.has(row.id)) return;
             seenIds.current.add(row.id);
             setMessages((prev) => [...prev, row]);
+
+            // Audit fixes batch 1, item 13: markConversationRead only ran
+            // on page load (the Server Component render), not when an
+            // incoming message is appended live while the thread stays
+            // open/focused — chat for a while, navigate away, and the
+            // header badge would show a message already seen on this page.
+            // Only the other participant's messages make the cursor stale
+            // (the unread count already excludes the caller's own
+            // messages); debounce so a burst of several messages only
+            // triggers one call.
+            if (row.sender_id !== currentUserId) {
+              if (markReadTimeout.current) clearTimeout(markReadTimeout.current);
+              markReadTimeout.current = setTimeout(() => {
+                markConversationRead(conversationId).catch((err) => {
+                  console.error("MessageThread: markConversationRead failed", err);
+                });
+              }, MARK_READ_DEBOUNCE_MS);
+            }
           },
         )
         .subscribe();
@@ -82,8 +106,9 @@ export default function MessageThread({
     return () => {
       cancelled = true;
       if (channel) supabase.removeChannel(channel);
+      if (markReadTimeout.current) clearTimeout(markReadTimeout.current);
     };
-  }, [conversationId]);
+  }, [conversationId, currentUserId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
