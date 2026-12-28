@@ -7,9 +7,16 @@
 export default function ContactInfo({
   fullName,
   phone,
+  isPaid = false,
 }: {
   fullName: string | null;
   phone: string | null;
+  // payments-spec-phase2.md: a `succeeded` payments row means this booking
+  // was already paid online — "arrange payment directly" would otherwise
+  // contradict that and confuse both parties. Defaults to false for hourly
+  // listings (no checkout flow this phase, so payment is still arranged
+  // directly) and any other caller that hasn't looked up payment status.
+  isPaid?: boolean;
 }) {
   const name = fullName || "the other party";
 
@@ -25,7 +32,9 @@ export default function ContactInfo({
           No phone number on file — contact via {name}&apos;s profile.
         </p>
       )}
-      <p className="text-xs text-success-foreground">Arrange pickup and payment directly.</p>
+      <p className="text-xs text-success-foreground">
+        {isPaid ? "Arrange pickup." : "Arrange pickup and payment directly."}
+      </p>
     </div>
   );
 }

@@ -154,7 +154,11 @@ export default async function OwnerRequestsPage() {
         actions={actions}
         contact={
           booking.status === "approved" ? (
-            <ContactInfo fullName={contact?.full_name ?? null} phone={contact?.phone ?? null} />
+            <ContactInfo
+              fullName={contact?.full_name ?? null}
+              phone={contact?.phone ?? null}
+              isPaid={paymentByBookingId.get(booking.id) === "succeeded"}
+            />
           ) : undefined
         }
       />

@@ -221,7 +221,11 @@ export default async function MyBookingsPage({
                       review={existingReview}
                     />
                   ) : booking.status === "approved" ? (
-                    <ContactInfo fullName={contact?.full_name ?? null} phone={contact?.phone ?? null} />
+                    <ContactInfo
+                      fullName={contact?.full_name ?? null}
+                      phone={contact?.phone ?? null}
+                      isPaid={paymentStatus === "succeeded"}
+                    />
                   ) : undefined
                 }
               />
