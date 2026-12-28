@@ -1,0 +1,95 @@
+import type Stripe from "stripe";
+import { getStripe } from "@/lib/payments/stripe";
+import { createServiceClient } from "@/lib/supabase/service";
+
+// Stripe calls this directly over HTTP with its own signature header, not
+// through the app's own session — this is a Route Handler, not a Server
+// Action (spec §7). Needs the Node.js runtime (not Edge) so the Stripe SDK
+// and raw-body signature verification below both work as documented.
+export const runtime = "nodejs";
+
+/**
+ * Verifies the raw request body against `STRIPE_WEBHOOK_SECRET` — the only
+ * authentication this endpoint has or needs. Reads `request.text()` (the
+ * raw body), never Next.js's parsed JSON — `stripe.webhooks.constructEvent`
+ * recomputes the signature over the exact bytes Stripe sent, and a
+ * re-serialized JSON body would not match it (a well-documented gotcha with
+ * Next.js Route Handlers + Stripe webhooks specifically, called out in spec
+ * §7 — handled correctly here the first time rather than discovered via a
+ * failing signature check).
+ */
+export async function POST(request: Request): Promise<Response> {
+  const signature = request.headers.get("stripe-signature");
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+  if (!signature || !webhookSecret) {
+    console.error("stripe webhook: missing signature header or STRIPE_WEBHOOK_SECRET");
+    return new Response("Webhook not configured", { status: 400 });
+  }
+
+  const rawBody = await request.text();
+
+  let event: Stripe.Event;
+  try {
+    event = getStripe().webhooks.constructEvent(rawBody, signature, webhookSecret);
+  } catch (err) {
+    console.error("stripe webhook: signature verification failed", err);
+    return new Response("Invalid signature", { status: 400 });
+  }
+
+  const supabase = createServiceClient();
+
+  try {
+    // Only these two events are handled this phase (spec §7). Anything
+    // else: 200 OK with no action — Stripe's own "acknowledge what you
+    // don't handle" guidance, never 4xx/5xx an event simply not acted on,
+    // which would just cause Stripe to keep retrying it.
+    if (event.type === "checkout.session.completed") {
+      const session = event.data.object as Stripe.Checkout.Session;
+      const paymentIntentId =
+        typeof session.payment_intent === "string"
+          ? session.payment_intent
+          : (session.payment_intent?.id ?? null);
+
+      // Idempotency (spec §7): Stripe redelivers events; re-processing an
+      // already-`succeeded` row as `succeeded` again is a safe no-op — this
+      // unconditional set is itself idempotent (same values written twice),
+      // so no extra "already succeeded, skip" branch is needed.
+      const { error } = await supabase
+        .from("payments")
+        .update({ status: "succeeded", stripe_payment_intent_id: paymentIntentId })
+        .eq("stripe_checkout_session_id", session.id);
+
+      if (error) {
+        console.error("stripe webhook: failed to mark payment succeeded", error);
+        return new Response("Database error", { status: 500 });
+      }
+    } else if (event.type === "checkout.session.expired") {
+      const session = event.data.object as Stripe.Checkout.Session;
+
+      // Do NOT touch bookings.status here (spec §7) — an expired, unpaid
+      // Checkout Session leaves the booking `approved` with no successful
+      // payment, same "owner can cancel a stale approved booking" existing
+      // path as today, not a new auto-cancel mechanism this phase.
+      // Also don't downgrade an already-`succeeded` row: a redelivered
+      // `expired` event for a session that later completed shouldn't ever
+      // be possible per Stripe's own lifecycle, but this guard keeps the
+      // handler safe regardless of delivery order.
+      const { error } = await supabase
+        .from("payments")
+        .update({ status: "expired" })
+        .eq("stripe_checkout_session_id", session.id)
+        .neq("status", "succeeded");
+
+      if (error) {
+        console.error("stripe webhook: failed to mark payment expired", error);
+        return new Response("Database error", { status: 500 });
+      }
+    }
+
+    return new Response("ok", { status: 200 });
+  } catch (err) {
+    console.error("stripe webhook: unexpected error", err);
+    return new Response("Internal error", { status: 500 });
+  }
+}

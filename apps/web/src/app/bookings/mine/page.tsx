@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signImageUrls } from "@/lib/listings/storage";
 import BookingListingRow from "@/components/bookings/BookingListingRow";
 import CancelBookingButton from "@/components/bookings/CancelBookingButton";
+import PayNowButton from "@/components/bookings/PayNowButton";
 import ContactInfo from "@/components/bookings/ContactInfo";
 import ReviewRowSlot from "@/components/reviews/ReviewRowSlot";
 import EmptyState from "@/components/ui/EmptyState";
@@ -93,6 +94,18 @@ export default async function MyBookingsPage({
   );
   const today = todayISODate();
 
+  // Payment status (payments-spec-phase2.md §6.3) — left-join style: read
+  // via this page's own RLS-scoped select (payments_select_participant
+  // already permits it, same "renter reads their own" shape as every other
+  // query on this page), decide "Pay now" / "Resume payment" / nothing per
+  // row below.
+  const bookingIds = bookings.map((b) => b.id);
+  const { data: paymentRows } =
+    bookingIds.length > 0
+      ? await supabase.from("payments").select("booking_id, status").in("booking_id", bookingIds)
+      : { data: [] as { booking_id: string; status: string }[] };
+  const paymentByBookingId = new Map((paymentRows ?? []).map((p) => [p.booking_id, p.status]));
+
   return (
     <div className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
       <div className="relative mb-6 overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-primary/15 via-surface-muted to-accent/10 px-4 py-6 sm:px-6 sm:py-8">
@@ -153,6 +166,18 @@ export default async function MyBookingsPage({
               (booking.status === "approved" && booking.end_date >= today);
             const contact = contactByBookingId.get(booking.id);
 
+            // Pay now / Resume payment (spec §6.3) — only on an approved
+            // row with no `succeeded` payments row yet. hourly-priced
+            // listings have no checkout flow this phase (§4), so no button
+            // is shown for them either (createCheckoutSession would reject
+            // it anyway; this just avoids showing a button that always
+            // errors).
+            const paymentStatus = paymentByBookingId.get(booking.id);
+            const showPayNow =
+              booking.status === "approved" &&
+              paymentStatus !== "succeeded" &&
+              listing.price_unit !== "hour";
+
             // Review slot (spec §7.1) — mutually exclusive with the M5
             // ContactInfo line in the same slot: contact only shows while
             // `approved` and still ongoing; review only shows once the
@@ -175,7 +200,19 @@ export default async function MyBookingsPage({
                 priceUnit={listing.price_unit}
                 category={listing.category}
                 status={booking.status}
-                actions={canCancel ? <CancelBookingButton bookingId={booking.id} /> : undefined}
+                actions={
+                  showPayNow || canCancel ? (
+                    <div className="flex flex-col items-end gap-2">
+                      {showPayNow && (
+                        <PayNowButton
+                          bookingId={booking.id}
+                          hasPendingSession={paymentStatus === "pending"}
+                        />
+                      )}
+                      {canCancel && <CancelBookingButton bookingId={booking.id} />}
+                    </div>
+                  ) : undefined
+                }
                 contact={
                   showReviewSlot ? (
                     <ReviewRowSlot
