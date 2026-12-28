@@ -91,7 +91,7 @@ export default async function Header() {
         <Menu className="h-5 w-5" aria-hidden="true" />
       </label>
 
-      <nav className="absolute inset-x-4 top-[calc(100%+0.5rem)] hidden flex-col gap-1 rounded-[1.75rem] bg-surface/95 p-3 text-sm font-medium shadow-[0_8px_24px_-4px_rgba(0,0,0,0.16)] backdrop-blur-md peer-checked:flex sm:static sm:inset-auto sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-x-4 sm:gap-y-2 sm:rounded-none sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
+      <nav className="absolute inset-x-4 top-[calc(100%+0.5rem)] hidden flex-col gap-1 rounded-[1.75rem] bg-surface/95 p-3 text-sm font-medium shadow-[0_8px_24px_-4px_rgba(0,0,0,0.16)] backdrop-blur-md peer-checked:flex sm:static sm:inset-auto sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-x-1 sm:gap-y-2 sm:rounded-none sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
         <Link href="/listings" className={NAV_LINK_CLASS}>
           <Search className={NAV_ICON_CLASS} aria-hidden="true" />
           <span>Browse listings</span>
@@ -111,7 +111,7 @@ export default async function Header() {
               <span>Bookings</span>
               {pendingRequestCount > 0 && (
                 <span
-                  className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground ring-2 ring-background sm:ml-1"
+                  className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground ring-2 ring-background"
                   aria-label={`${pendingRequestCount} pending booking request${pendingRequestCount === 1 ? "" : "s"}`}
                 >
                   {pendingRequestCount > 99 ? "99+" : pendingRequestCount}
@@ -124,7 +124,7 @@ export default async function Header() {
                   renter. */}
               {approvedUpcomingCount > 0 && (
                 <span
-                  className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-success-bg px-1.5 text-xs font-semibold text-success-foreground ring-2 ring-background sm:ml-1"
+                  className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-success-bg px-1.5 text-xs font-semibold text-success-foreground ring-2 ring-background"
                   aria-label={`${approvedUpcomingCount} active upcoming approved booking${approvedUpcomingCount === 1 ? "" : "s"}`}
                 >
                   {approvedUpcomingCount > 99 ? "99+" : approvedUpcomingCount}
@@ -134,7 +134,7 @@ export default async function Header() {
             <MessagesNavLink currentUserId={user.id} initialUnreadCount={unreadMessageCount} />
             <Link href="/profile" className={NAV_LINK_CLASS}>
               <User className={NAV_ICON_CLASS} aria-hidden="true" />
-              <span className="min-w-0 truncate sm:max-w-[10rem]">{fullName || "Account"}</span>
+              <span className="min-w-0 max-w-[10rem] truncate">{fullName || "Account"}</span>
             </Link>
             <div className="mt-1 border-t border-line pt-2 sm:contents sm:border-t-0 sm:pt-0">
               <form action={logout} className="sm:contents">

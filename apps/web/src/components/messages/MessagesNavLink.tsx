@@ -172,7 +172,7 @@ export default function MessagesNavLink({
         <span>Messages</span>
         {unreadCount > 0 && (
           <span
-            className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground ring-2 ring-background sm:ml-1"
+            className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground ring-2 ring-background"
             aria-label={`${unreadCount} unread message${unreadCount === 1 ? "" : "s"}`}
           >
             {unreadCount > 99 ? "99+" : unreadCount}
