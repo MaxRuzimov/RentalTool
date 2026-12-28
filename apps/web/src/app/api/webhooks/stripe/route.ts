@@ -51,13 +51,40 @@ export async function POST(request: Request): Promise<Response> {
           ? session.payment_intent
           : (session.payment_intent?.id ?? null);
 
+      // Charge id (payments-spec-phase3.md §4), needed later for the
+      // payout job's `Transfer`'s `source_transaction`. The webhook event
+      // payload only carries the payment_intent *id*, not its charge — a
+      // second small retrieve call reads `latest_charge` rather than
+      // expanding the event itself (Stripe webhook payloads can't be
+      // expanded after the fact). Best-effort: if this lookup fails, log
+      // and continue with a null charge id — spec §4's documented fallback
+      // (a plain Transfer without source_transaction) covers that gap, and
+      // a hiccup here must never block marking the payment `succeeded`,
+      // which is this event's primary job.
+      let chargeId: string | null = null;
+      if (paymentIntentId) {
+        try {
+          const paymentIntent = await getStripe().paymentIntents.retrieve(paymentIntentId);
+          chargeId =
+            typeof paymentIntent.latest_charge === "string"
+              ? paymentIntent.latest_charge
+              : (paymentIntent.latest_charge?.id ?? null);
+        } catch (err) {
+          console.error("stripe webhook: failed to retrieve charge id for payment_intent", err);
+        }
+      }
+
       // Idempotency (spec §7): Stripe redelivers events; re-processing an
       // already-`succeeded` row as `succeeded` again is a safe no-op — this
       // unconditional set is itself idempotent (same values written twice),
       // so no extra "already succeeded, skip" branch is needed.
       const { error } = await supabase
         .from("payments")
-        .update({ status: "succeeded", stripe_payment_intent_id: paymentIntentId })
+        .update({
+          status: "succeeded",
+          stripe_payment_intent_id: paymentIntentId,
+          stripe_charge_id: chargeId,
+        })
         .eq("stripe_checkout_session_id", session.id);
 
       if (error) {
