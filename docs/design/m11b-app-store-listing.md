@@ -105,7 +105,19 @@ current mobile source (`apps/mobile/app/`, `apps/mobile/src/`) and `apps/mobile/
 confirm nothing drifted since M11 (confirmed: no new dependency added — `@react-native-community/
 datetimepicker` is the only non-Expo-core addition since the original audit, and it's a pure UI
 date-picker with no data-collection surface; still no analytics/crash-reporting/ad SDK, no
-camera/photo-library/`expo-location` usage anywhere in `apps/mobile`).
+`expo-location` usage anywhere in `apps/mobile`).
+
+**Updated 2026-12-28 (full-project health-check review)**: the table below was written before M24
+(mobile feature-parity pass: listing creation with a real camera/photo-library picker, in-app
+chat, Google sign-in) and before Payments Phases 1-4 (online checkout via Stripe) — corrected
+below. Two submission-readiness flags worth calling out explicitly:
+1. **Sign in with Apple**: mobile added "Continue with Google" in M24. Apple's App Store Review
+   Guideline 4.8 requires offering an equivalent privacy-focused third-party login (typically Sign
+   in with Apple) whenever a third-party login service like Google is offered — this app does not
+   have Sign in with Apple yet. Confirm this is built (or Google sign-in is removed from the iOS
+   build specifically) before submitting, or expect a real rejection risk.
+2. **In-app account deletion** — see the Data retention note below; same submission-blocking
+   concern as the Play doc.
 
 **Does this app collect data?** Yes.
 
@@ -114,13 +126,13 @@ camera/photo-library/`expo-location` usage anywhere in `apps/mobile`).
 | Contact Info → Email Address | Yes | Yes | No | Account creation / login (Supabase Auth) |
 | Contact Info → Name | Yes | Yes | No | Profile `full_name`, optional, shown to other users as part of normal marketplace functionality |
 | Contact Info → Phone Number | Yes | Yes | No | Profile `phone`, optional; revealed to the other party of a booking only once that specific booking is **approved**, via the same `booking_contact()` mechanism documented in the Play doc — never shared with an outside company |
-| User Content → Photos or Videos | Yes | Yes | No | Listing photos — uploaded via the web app only; mobile only displays them (no camera/photo-library picker exists in `apps/mobile`) |
-| User Content → Other User Content | Yes | Yes | No | Listing descriptions, reviews — free text, user-generated |
+| User Content → Photos or Videos | Yes | Yes | No | Listing photos — uploaded via camera or photo library on mobile since M24, and via the web app; mobile displays them either way |
+| User Content → Other User Content | Yes | Yes | No | Listing descriptions, reviews, chat messages — free text, user-generated |
 | Identifiers → User ID | Yes | Yes | No | Supabase Auth user id, used internally for account/session functionality only |
 | Location | **No** | N/A | N/A | No location permission, no `expo-location` or any device-location API anywhere in `apps/mobile` — confirmed via repo-wide grep. The listing's free-text "location" field (e.g. "Etobicoke") is ordinary user-generated content, same clarification as the Play doc §2 makes — don't mark this as "Location" collected in Apple's form either. |
-| Usage Data / Analytics | **No** | N/A | N/A | No analytics SDK integrated in `apps/mobile` |
-| Financial Info | **No** | N/A | N/A | No payment/checkout feature anywhere in this app (`PROJECT_BRIEF.md`: out of MVP scope) |
-| Diagnostics (crash data, performance data) | **No** | N/A | N/A | No crash-reporting SDK integrated |
+| Usage Data / Analytics | **No** | N/A | N/A | No behavioral-analytics or ad SDK integrated in `apps/mobile` |
+| Financial Info | Yes (web only) | Yes | No | Online checkout via Stripe, added Payments Phases 1-4 — card details are entered on Stripe's own hosted page, never touch this app's servers; shared with Stripe as the payment processor only |
+| Diagnostics (crash data, performance data) | **No** | N/A | N/A | Web has Sentry (M23, error diagnostics only); no crash-reporting SDK integrated in `apps/mobile` |
 | Search History / Browsing History | **No** | N/A | N/A | No such tracking exists |
 | Identifiers → Device ID | **No** | N/A | N/A | Not collected — no advertising-ID or device-fingerprinting code anywhere in `apps/mobile` |
 
@@ -128,10 +140,13 @@ camera/photo-library/`expo-location` usage anywhere in `apps/mobile`).
 Apple's definition of tracking (no cross-app/cross-site correlation, no data broker sharing, no
 advertising network SDK of any kind is integrated).
 
-**Data retention / deletion**: same as the Play answer — no in-app self-service "delete my
-account" button exists today; deletion happens via the documented request process at the contact
-email in `/privacy`. This satisfies Apple's requirement that the privacy policy describe how a
-user can request deletion (§4 of the privacy policy does, in prose).
+**Data retention / deletion**: no in-app self-service "delete my account" button exists today;
+deletion happens via the documented request process at the contact email in `/privacy`.
+**Updated 2026-12-28**: a health-check review confirmed this is a real submission blocker, not
+just a nice-to-have — Apple App Store Review Guideline 5.1.1(v) requires apps that support account
+creation to also offer in-app account deletion, not just an email-request process. Do not submit
+to App Store Connect until this is built (tracked as its own follow-up phase, account deletion —
+web + mobile) or this note is otherwise resolved.
 
 ## 3. Age rating questionnaire — guidance, not a final rating
 

@@ -5,15 +5,15 @@ Status: content drafted, ready to use once the Play Console account exists. Ever
 Scope note: this covered Google Play only at the time it was first drafted, per Max's
 then-decision to defer Apple App Store submission. Max has since expanded scope to include Apple
 too — see the sibling doc `docs/design/m11b-app-store-listing.md` for everything Apple-specific
-(App Store Connect copy, App Privacy questionnaire, age rating, iOS build/submit config). Nothing
-in this doc needed to change as a result: re-verified against the current mobile source
-(`apps/mobile/app/`, `apps/mobile/src/`, `apps/mobile/package.json`) and `apps/web/package.json`
-— still no analytics/crash-reporting/ad SDK in either app, no camera/photo-library/device-location
-API anywhere in `apps/mobile` (confirmed via grep), and the only new mobile dependency since this
-doc's original drafting is `@react-native-community/datetimepicker`, a pure UI date picker with no
-data-collection surface. Web gained chat (M20) and Google sign-in (M21) since this doc was
-written, but those are web-only features with no mobile-app counterpart, so they don't affect the
-Play Store Data Safety answers below, which describe the mobile app specifically.
+(App Store Connect copy, App Privacy questionnaire, age rating, iOS build/submit config).
+
+**Updated 2026-12-28 (full-project health-check review)**: this doc's Data Safety answers were
+written before M24 (mobile feature-parity pass: listing creation with camera/photo-library upload,
+in-app chat) and before Payments Phases 1-4 (online checkout via Stripe) — the §2 table below has
+been corrected to reflect the mobile app as it exists today. Still true as originally written: no
+analytics/crash-reporting/ad SDK in either app, no device-location API anywhere in `apps/mobile`
+(the free-text "location" field is ordinary user content, not device-derived location — see the
+distinction note below the table).
 
 ## 1. Store listing copy
 
@@ -63,18 +63,18 @@ Google Play's Data Safety form asks structured questions about what your app col
 | Email address | Yes | No | Account creation / app functionality | No (required for signup) |
 | Name | Yes | No — shown to other users as part of normal app functionality (a listing owner's/reviewer's display name), not shared with outside companies | App functionality | Yes |
 | Phone number | Yes | No — shared only with the other party of a specific **approved** booking, entirely within the app's own booking-approval logic, never with an outside company | App functionality | Yes |
-| Photos | Yes (listing photos, uploaded via the web app only) | No | App functionality (published as part of a listing, which is the point of the app) | Yes (only if the user creates a listing) |
-| User-generated content (listing descriptions, reviews) | Yes | No | App functionality | Yes / Yes |
+| Photos | Yes (listing photos — uploaded via camera or photo library on mobile since M24, and via the web app) | No | App functionality (published as part of a listing, which is the point of the app) | Yes (only if the user creates a listing) |
+| User-generated content (listing descriptions, reviews, chat messages) | Yes | No | App functionality | Yes / Yes |
 | Precise or approximate location (device-derived, e.g. GPS) | **No** — not collected. The app has no location permission and no device-location API call anywhere in its code. | N/A | N/A | N/A |
-| App activity / analytics | No | No | N/A — no analytics or crash-reporting SDK is integrated in either the web or mobile app as of this writing | N/A |
-| Financial / payment info | No | No | N/A — this app has no payment/checkout feature (see `PROJECT_BRIEF.md`: online payment is explicitly out of MVP scope, users arrange payment directly) | N/A |
-| Messages / in-app chat | No | No | N/A — no messaging feature exists; contact happens via the phone number exchange described above | N/A |
+| App activity / analytics | No (web has Sentry **error monitoring**, M23 — crash/error diagnostics only, no behavioral analytics or ad SDK; mobile has none at all) | No | Error diagnostics only, not user-behavior tracking | N/A |
+| Financial / payment info | Yes (web only — online checkout via Stripe: card details are entered directly on Stripe's own hosted payment page and never touch this app's servers; the app stores only transaction metadata — amounts, status — not card numbers) | Yes, with Stripe (the payment processor, required to process the transaction) | App functionality — rental checkout | Yes (cash/in-person payment is not offered; the renter can still use the app without ever completing a paid booking) |
+| Messages / in-app chat | Yes (both web and mobile, since M20/M24) | No | App functionality — renter/owner coordination | Yes |
 
 **Important distinction to get right in the actual form**: Play's "Location" data-safety category specifically means device-derived location (GPS/network/Wi-Fi positioning) collected via a location permission — this app has none of that. The free-text "location" field a user types when creating a listing (e.g. "Etobicoke" or "North York") is ordinary user-generated app content, not the "Location" data type Play's form is asking about. Answer "Location: not collected" and don't conflate it with the free-text field.
 
 **Is all user data encrypted in transit?** Yes — HTTPS/TLS throughout (Vercel for the web app, Supabase for the API/database, standard for both).
 
-**Can users request their data be deleted?** Yes — via the contact email in the new privacy policy page (`/privacy`, see MILESTONES.md M11 for its implementation status). There is no in-app self-service "delete my account" button today; Play accepts a documented request-based deletion process (not necessarily automated in-app), which is what this is. If Max wants a fully automated in-app deletion flow later, that's a real, separate, small future milestone — flagged here, not built.
+**Can users request their data be deleted?** Yes — via the contact email in the new privacy policy page (`/privacy`, see MILESTONES.md M11 for its implementation status). **Updated 2026-12-28**: there is still no in-app self-service "delete my account" flow. A 2026-12-28 health-check review confirmed this is no longer just a nice-to-have — Google Play now requires apps that support account creation to also offer an in-app account-deletion path (plus a web-accessible deletion option), not just an email-request process. Submitting this doc's answers as still-email-only risks the listing being rejected or flagged. This is tracked as its own follow-up phase (account deletion, web + mobile) — do not submit to Play Console until that phase is done, or until this note is otherwise resolved.
 
 ## 3. Content rating questionnaire — guidance, not a final rating
 
