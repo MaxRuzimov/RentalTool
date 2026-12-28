@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { stripe } from "@/lib/payments/stripe";
+import { getStripe } from "@/lib/payments/stripe";
 import PayoutsSetupButton from "./PayoutsSetupButton";
 
 // Route protection (same convention as /profile): server-side check, not a
@@ -35,7 +35,7 @@ export default async function PayoutsPage() {
   // updated after the account was first created.
   if (account?.stripe_account_id) {
     try {
-      const stripeAccount = await stripe.accounts.retrieve(account.stripe_account_id);
+      const stripeAccount = await getStripe().accounts.retrieve(account.stripe_account_id);
       payoutsEnabled = stripeAccount.payouts_enabled ?? false;
       detailsSubmitted = stripeAccount.details_submitted ?? false;
 

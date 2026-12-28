@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { stripe } from "./stripe";
+import { getStripe } from "./stripe";
 
 export type OnboardingLinkState =
   | { status: "idle" }
@@ -47,6 +47,8 @@ export async function createStripeConnectOnboardingLink(): Promise<OnboardingLin
     if (!user) {
       return { status: "error", message: "Your session has expired. Please log in again." };
     }
+
+    const stripe = getStripe();
 
     const { data: existingAccount, error: selectError } = await supabase
       .from("stripe_accounts")
