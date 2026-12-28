@@ -8,6 +8,7 @@ import BookingListingRow from "@/components/bookings/BookingListingRow";
 import CancelBookingButton from "@/components/bookings/CancelBookingButton";
 import ApproveDeclineButtons from "@/components/bookings/ApproveDeclineButtons";
 import ContactInfo from "@/components/bookings/ContactInfo";
+import PaymentBadge from "@/components/bookings/PaymentBadge";
 import EmptyState from "@/components/ui/EmptyState";
 import { todayISODate } from "@/lib/bookings/pricing";
 
@@ -95,6 +96,16 @@ export default async function OwnerRequestsPage() {
   const history = bookings.filter((b) => b.status !== "pending");
   const today = todayISODate();
 
+  // Payment status, read-only for the owner's own visibility (spec §6.3) —
+  // same RLS-scoped "payments_select_participant" read as /bookings/mine,
+  // no action button here (the owner can't pay on the renter's behalf).
+  const bookingIds = bookings.map((b) => b.id);
+  const { data: paymentRows } =
+    bookingIds.length > 0
+      ? await supabase.from("payments").select("booking_id, status").in("booking_id", bookingIds)
+      : { data: [] as { booking_id: string; status: string }[] };
+  const paymentByBookingId = new Map((paymentRows ?? []).map((p) => [p.booking_id, p.status]));
+
   function renderRow(booking: BookingRow, section: "pending" | "history") {
     const listing = booking.listings;
     if (!listing) return null;
@@ -102,16 +113,30 @@ export default async function OwnerRequestsPage() {
     const topLabel = renterNameById.get(booking.renter_id) || "A renter";
     const contact = contactByBookingId.get(booking.id);
 
-    let actions: ReactNode;
+    // Read-only payment visibility (spec §6.3) — no action button, the
+    // owner can't pay on the renter's behalf. Hourly-priced listings have
+    // no checkout flow this phase (§4), so the badge is skipped for them
+    // rather than showing a permanently-stuck "Awaiting payment".
+    const showPaymentBadge = booking.status === "approved" && listing.price_unit !== "hour";
+
+    let cancelOrApprove: ReactNode;
     if (section === "pending") {
-      actions = <ApproveDeclineButtons bookingId={booking.id} />;
+      cancelOrApprove = <ApproveDeclineButtons bookingId={booking.id} />;
     } else if (booking.status === "approved" && booking.end_date >= today) {
       // M14 fix: same "already-ended rentals can't be cancelled" rule as
       // /bookings/mine — see the comment there. Owners hit the exact same
       // stale-button bug on their own "Cancel" action for a completed
       // rental, so this needs the identical fix, not just the renter side.
-      actions = <CancelBookingButton bookingId={booking.id} />;
+      cancelOrApprove = <CancelBookingButton bookingId={booking.id} />;
     }
+
+    const actions: ReactNode =
+      showPaymentBadge || cancelOrApprove ? (
+        <div className="flex flex-col items-end gap-2">
+          {showPaymentBadge && <PaymentBadge paid={paymentByBookingId.get(booking.id) === "succeeded"} />}
+          {cancelOrApprove}
+        </div>
+      ) : undefined;
 
     return (
       <BookingListingRow

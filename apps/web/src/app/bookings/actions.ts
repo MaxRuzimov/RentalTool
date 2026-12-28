@@ -3,7 +3,9 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { todayISODate } from "@/lib/bookings/pricing";
+import { createServiceClient } from "@/lib/supabase/service";
+import { getStripe } from "@/lib/payments/stripe";
+import { todayISODate, hoursUntil } from "@/lib/bookings/pricing";
 
 export type BookingActionState = {
   status: "idle" | "success" | "error";
@@ -24,6 +26,8 @@ const COPY = {
   conflictAtApproval:
     "Couldn't approve — these dates were just booked by another approved request. Decline this request or ask the renter to choose different dates.",
   noPermission: "You do not have permission to manage this booking.",
+  // spec docs/design/payments-spec-phase2.md §5.
+  payoutsNotReady: "Set up payouts before approving requests — visit your profile to connect Stripe.",
 };
 
 function parseDates(formData: FormData): { start_date: string; end_date: string } | { error: string } {
@@ -158,7 +162,7 @@ export async function cancelBooking(bookingId: string): Promise<BookingActionSta
 
     const { data: booking } = await supabase
       .from("bookings")
-      .select("id, status, renter_id, listing_id, end_date")
+      .select("id, status, renter_id, listing_id, start_date, end_date")
       .eq("id", bookingId)
       .maybeSingle();
 
@@ -195,6 +199,68 @@ export async function cancelBooking(bookingId: string): Promise<BookingActionSta
 
     if (!allowed) {
       return { status: "error", message: "This booking can no longer be cancelled." };
+    }
+
+    // Refunds (payments-spec-phase2.md §8), wired in ahead of the
+    // `bookings.status` update below: if this booking has a `payments` row
+    // with `status === 'succeeded'`, the matching Stripe refund must
+    // succeed BEFORE the booking is flipped to `cancelled` — if the refund
+    // API call fails, this returns an error and leaves both the booking and
+    // payment untouched, so the two can never disagree with each other. A
+    // `pending` (never-completed) checkout, or no `payments` row at all, has
+    // nothing to refund — this select uses the user's own session client,
+    // not the service-role client: RLS's "payments_select_participant"
+    // policy already permits it (isRenter/isOwner, just re-verified above).
+    const { data: payment } = await supabase
+      .from("payments")
+      .select("id, status, stripe_payment_intent_id, amount_total_cents")
+      .eq("booking_id", bookingId)
+      .maybeSingle();
+
+    if (payment?.status === "succeeded") {
+      if (!payment.stripe_payment_intent_id) {
+        console.error("cancelBooking: succeeded payment missing payment_intent id", payment.id);
+        return { status: "error", message: "Could not process refund. Please try again." };
+      }
+
+      const hours = hoursUntil(booking.start_date);
+      const isFullRefund = hours >= 48;
+
+      try {
+        const stripe = getStripe();
+        await stripe.refunds.create({
+          payment_intent: payment.stripe_payment_intent_id,
+          // Full refund: omit `amount` entirely (refunds the whole charge).
+          // Partial (<48h): 50% of what the renter was actually charged,
+          // per spec §8 — comes out of the platform's own Stripe balance,
+          // no Transfer to the owner has happened yet in this architecture.
+          ...(isFullRefund ? {} : { amount: Math.round(payment.amount_total_cents * 0.5) }),
+        });
+      } catch (err) {
+        console.error("cancelBooking: stripe refund failed", err);
+        return { status: "error", message: "Could not process refund. Please try again." };
+      }
+
+      // Service-role write: `payments` has no `authenticated`-role update
+      // policy at all (spec §3) — every write to it happens exclusively
+      // through server-side service-role code.
+      const service = createServiceClient();
+      const { error: paymentUpdateError } = await service
+        .from("payments")
+        .update({ status: isFullRefund ? "refunded" : "partially_refunded" })
+        .eq("id", payment.id);
+
+      if (paymentUpdateError) {
+        // The refund already succeeded on Stripe's side at this point — not
+        // recording it is a data-consistency bug worth logging loudly, but
+        // the money has genuinely moved, so the booking cancellation below
+        // still proceeds (the alternative — leaving the booking `approved`
+        // after a real refund already happened — would be worse).
+        console.error(
+          "cancelBooking: refund succeeded on Stripe but payments row update failed",
+          paymentUpdateError,
+        );
+      }
     }
 
     const { error } = await supabase
@@ -255,6 +321,22 @@ export async function approveBooking(bookingId: string): Promise<BookingActionSt
 
     if (!listing || listing.owner_id !== user.id) {
       return { status: "error", message: COPY.noPermission };
+    }
+
+    // Owner payout-readiness gate (payments-spec-phase2.md §5) — an owner
+    // who hasn't completed Phase 1's Stripe Connect onboarding has no way
+    // to ever be paid out once Phase 3 ships the Transfer, so a request
+    // can't be approved into a paid-checkout flow for them. Pure additive
+    // guard clause: doesn't change the existing overlap-check or
+    // `bookings.status` update logic below at all.
+    const { data: stripeAccount } = await supabase
+      .from("stripe_accounts")
+      .select("payouts_enabled")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (!stripeAccount?.payouts_enabled) {
+      return { status: "error", message: COPY.payoutsNotReady };
     }
 
     if (booking.status !== "pending") {

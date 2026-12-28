@@ -68,6 +68,69 @@ export function todayISODate(): string {
   return LOCAL_DATE_FORMAT.format(new Date());
 }
 
+/**
+ * The UTC instant (epoch ms) corresponding to local midnight of `dateStr`
+ * (`YYYY-MM-DD`) in `timeZone`. Used by the refund-window calculation
+ * (payments-spec-phase2.md §8), which needs an actual instant to diff
+ * against "now" — not just a comparable date string the way
+ * `todayISODate()`'s callers need.
+ *
+ * `start_date`/`end_date` carry no time-of-day component in this schema, so
+ * "the rental's start" is defined as local midnight of `start_date` in the
+ * target market's zone — consistent with every other date comparison in
+ * this codebase already being zone-aware via `TARGET_MARKET_TIME_ZONE`,
+ * never a raw UTC `Date`.
+ *
+ * Implementation note: `asUTC` below is a *guess* — the instant that would
+ * be local midnight if `dateStr` were itself a UTC date. Formatting that
+ * guess back out in `timeZone` reveals how far the zone's wall clock
+ * actually is from UTC at that instant (`offsetMs`), which corrects the
+ * guess to the true instant. This correctly handles DST (Toronto's offset
+ * is -4h or -5h depending on time of year) without hardcoding either one.
+ */
+function zonedMidnightUtcMs(dateStr: string, timeZone: string): number {
+  const asUTC = new Date(`${dateStr}T00:00:00Z`).getTime();
+
+  const fmt = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+
+  const parts: Record<string, string> = {};
+  for (const part of fmt.formatToParts(new Date(asUTC))) {
+    parts[part.type] = part.value;
+  }
+
+  const asIfUTC = Date.UTC(
+    Number(parts.year),
+    Number(parts.month) - 1,
+    Number(parts.day),
+    Number(parts.hour),
+    Number(parts.minute),
+    Number(parts.second),
+  );
+
+  const offsetMs = asIfUTC - asUTC;
+  return asUTC - offsetMs;
+}
+
+/**
+ * Hours from right now until local midnight (`TARGET_MARKET_TIME_ZONE`) of
+ * `startDate` — can be negative if `startDate` is already in the past.
+ * Used by `cancelBooking`'s refund-window check (payments-spec-phase2.md
+ * §8: >= 48h full refund, < 48h 50% refund).
+ */
+export function hoursUntil(startDate: string): number {
+  const targetMs = zonedMidnightUtcMs(startDate, TARGET_MARKET_TIME_ZONE);
+  return (targetMs - Date.now()) / (1000 * 60 * 60);
+}
+
 const MONTH_DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const MONTH_DAY_YEAR = new Intl.DateTimeFormat("en-US", {
   month: "short",
