@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { Menu, Wrench } from "lucide-react";
+import { CalendarCheck, Heart, LayoutGrid, LogIn, Menu, Search, User, Wrench } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { logout } from "@/lib/auth/actions";
 import { todayISODate } from "@/lib/bookings/pricing";
+import { NAV_ICON_CLASS, NAV_LINK_CLASS } from "./navLinkStyles";
 import LogoutButton from "./LogoutButton";
 import MessagesNavLink from "./messages/MessagesNavLink";
 
@@ -90,35 +91,27 @@ export default async function Header() {
         <Menu className="h-5 w-5" aria-hidden="true" />
       </label>
 
-      <nav className="absolute inset-x-0 top-full hidden flex-col gap-3 border-b border-line bg-background px-4 py-4 text-sm font-medium peer-checked:flex sm:static sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-x-4 sm:gap-y-2 sm:border-b-0 sm:bg-transparent sm:p-0">
-        <Link
-          href="/listings"
-          className="rounded-sm text-zinc-600 hover:text-primary hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-zinc-300"
-        >
-          Browse listings
+      <nav className="absolute inset-x-4 top-[calc(100%+0.5rem)] hidden flex-col gap-1 rounded-[1.75rem] bg-surface/95 p-3 text-sm font-medium shadow-[0_8px_24px_-4px_rgba(0,0,0,0.16)] backdrop-blur-md peer-checked:flex sm:static sm:inset-auto sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-x-4 sm:gap-y-2 sm:rounded-none sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
+        <Link href="/listings" className={NAV_LINK_CLASS}>
+          <Search className={NAV_ICON_CLASS} aria-hidden="true" />
+          <span>Browse listings</span>
         </Link>
         {user ? (
           <>
-            <Link
-              href="/listings/mine"
-              className="rounded-sm text-zinc-600 hover:text-primary hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-zinc-300"
-            >
-              My listings
+            <Link href="/listings/mine" className={NAV_LINK_CLASS}>
+              <LayoutGrid className={NAV_ICON_CLASS} aria-hidden="true" />
+              <span>My listings</span>
             </Link>
-            <Link
-              href="/favorites"
-              className="rounded-sm text-zinc-600 hover:text-primary hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-zinc-300"
-            >
-              Saved
+            <Link href="/favorites" className={NAV_LINK_CLASS}>
+              <Heart className={NAV_ICON_CLASS} aria-hidden="true" />
+              <span>Saved</span>
             </Link>
-            <Link
-              href="/bookings/mine"
-              className="relative rounded-sm text-zinc-600 hover:text-primary hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-zinc-300"
-            >
-              Bookings
+            <Link href="/bookings/mine" className={`relative ${NAV_LINK_CLASS}`}>
+              <CalendarCheck className={NAV_ICON_CLASS} aria-hidden="true" />
+              <span>Bookings</span>
               {pendingRequestCount > 0 && (
                 <span
-                  className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground ring-2 ring-background"
+                  className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground ring-2 ring-background sm:ml-1"
                   aria-label={`${pendingRequestCount} pending booking request${pendingRequestCount === 1 ? "" : "s"}`}
                 >
                   {pendingRequestCount > 99 ? "99+" : pendingRequestCount}
@@ -131,7 +124,7 @@ export default async function Header() {
                   renter. */}
               {approvedUpcomingCount > 0 && (
                 <span
-                  className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-success-bg px-1.5 text-xs font-semibold text-success-foreground ring-2 ring-background"
+                  className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-success-bg px-1.5 text-xs font-semibold text-success-foreground ring-2 ring-background sm:ml-1"
                   aria-label={`${approvedUpcomingCount} active upcoming approved booking${approvedUpcomingCount === 1 ? "" : "s"}`}
                 >
                   {approvedUpcomingCount > 99 ? "99+" : approvedUpcomingCount}
@@ -139,23 +132,21 @@ export default async function Header() {
               )}
             </Link>
             <MessagesNavLink currentUserId={user.id} initialUnreadCount={unreadMessageCount} />
-            <Link
-              href="/profile"
-              className="max-w-[10rem] truncate rounded-sm text-zinc-600 hover:text-primary hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-zinc-300"
-            >
-              {fullName || "Account"}
+            <Link href="/profile" className={NAV_LINK_CLASS}>
+              <User className={NAV_ICON_CLASS} aria-hidden="true" />
+              <span className="min-w-0 truncate sm:max-w-[10rem]">{fullName || "Account"}</span>
             </Link>
-            <form action={logout}>
-              <LogoutButton />
-            </form>
+            <div className="mt-1 border-t border-line pt-2 sm:contents sm:border-t-0 sm:pt-0">
+              <form action={logout} className="sm:contents">
+                <LogoutButton className="w-full justify-center sm:w-auto" />
+              </form>
+            </div>
           </>
         ) : (
           <>
-            <Link
-              href="/login"
-              className="rounded-sm text-zinc-600 hover:text-primary hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-zinc-300"
-            >
-              Log in
+            <Link href="/login" className={NAV_LINK_CLASS}>
+              <LogIn className={NAV_ICON_CLASS} aria-hidden="true" />
+              <span>Log in</span>
             </Link>
             <Link
               href="/signup"

@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { MessageCircle } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { NAV_ICON_CLASS, NAV_LINK_CLASS } from "@/components/navLinkStyles";
 
 type IncomingMessageRow = {
   id: string;
@@ -165,14 +167,12 @@ export default function MessagesNavLink({
 
   return (
     <>
-      <Link
-        href="/messages"
-        className="relative rounded-sm text-zinc-600 hover:text-primary hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:text-zinc-300"
-      >
-        Messages
+      <Link href="/messages" className={`relative ${NAV_LINK_CLASS}`}>
+        <MessageCircle className={NAV_ICON_CLASS} aria-hidden="true" />
+        <span>Messages</span>
         {unreadCount > 0 && (
           <span
-            className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground ring-2 ring-background"
+            className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground ring-2 ring-background sm:ml-1"
             aria-label={`${unreadCount} unread message${unreadCount === 1 ? "" : "s"}`}
           >
             {unreadCount > 99 ? "99+" : unreadCount}

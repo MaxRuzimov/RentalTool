@@ -13,13 +13,13 @@ import { useFormStatus } from "react-dom";
  * which every other form in the app already follows (see e.g. ProfileForm's
  * `SaveButton`, the exact same `useFormStatus` pattern this mirrors).
  */
-export default function LogoutButton() {
+export default function LogoutButton({ className = "" }: { className?: string }) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
       disabled={pending}
-      className="flex h-9 items-center justify-center rounded-full border border-line bg-surface/70 backdrop-blur-md px-4 transition-colors hover:bg-surface disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      className={`flex h-9 items-center justify-center rounded-full border border-line bg-surface/70 backdrop-blur-md px-4 transition-colors hover:bg-surface disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${className}`}
     >
       {pending ? "Logging out…" : "Log out"}
     </button>
