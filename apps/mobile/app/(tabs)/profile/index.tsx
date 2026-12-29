@@ -193,6 +193,11 @@ export default function ProfileScreen() {
         </Card>
 
         <PrimaryButton title="Log out" variant="dangerOutline" onPress={handleLogOut} />
+        <PrimaryButton
+          title="Delete account"
+          variant="dangerOutline"
+          onPress={() => router.push("/account/delete")}
+        />
       </ScrollView>
     </KeyboardAvoidingView>
   );

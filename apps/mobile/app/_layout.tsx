@@ -58,6 +58,7 @@ function RootNavigator() {
         <Stack.Screen name="listings/new" options={{ ...formHeader, title: "" }} />
         <Stack.Screen name="listings/[id]/edit" options={{ ...formHeader, title: "" }} />
         <Stack.Screen name="conversation/[id]" options={{ ...formHeader, title: "" }} />
+        <Stack.Screen name="account/delete" options={{ ...formHeader, presentation: "modal", title: "" }} />
         <Stack.Screen name="auth/callback" />
       </Stack>
     </>
