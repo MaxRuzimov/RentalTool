@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { deleteAccountCore } from "@/lib/account/deleteAccountCore";
 
 export type ProfileFormState = {
   status: "idle" | "success" | "error";
@@ -92,4 +93,38 @@ export async function updateProfile(
     console.error("updateProfile: unexpected error", err);
     return { status: "error", message: "Could not save changes. Please try again." };
   }
+}
+
+export type DeleteAccountState = {
+  status: "idle" | "success" | "error";
+  message?: string;
+};
+
+/**
+ * Account-deletion spec (docs/design/account-deletion-spec.md, "Web: Server
+ * Action + route handler"): thin wrapper around `deleteAccountCore` — verify
+ * the caller's own session, run the core deletion flow, and sign them out on
+ * success. The caller (the Danger Zone UI) redirects to `/` after a success
+ * result — `redirect()` deliberately does not happen inside this action,
+ * same "don't call redirect() inside a function other code also wants a
+ * return value from" reasoning as elsewhere in this codebase.
+ */
+export async function deleteAccount(): Promise<DeleteAccountState> {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { status: "error", message: "Your session has expired. Please log in again." };
+  }
+
+  const result = await deleteAccountCore(user.id);
+
+  if (result.status === "success") {
+    await supabase.auth.signOut();
+  }
+
+  return result;
 }

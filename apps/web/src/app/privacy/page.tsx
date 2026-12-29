@@ -116,9 +116,14 @@ export default function PrivacyPolicyPage() {
         4. Your choices and rights
       </h2>
       <p className="mt-3 text-sm leading-relaxed text-foreground">
-        You can view and update most of your information at any time from your profile page. To
-        request a copy of your data, or to request that your account and associated personal
-        information be deleted, contact us at{" "}
+        You can view and update most of your information at any time from your profile page. You
+        can also delete your own account directly from the app — go to your profile page and
+        choose &ldquo;Delete account&rdquo; (web) or the equivalent option in the mobile app&rsquo;s
+        profile tab. You&rsquo;ll be asked to confirm, and deletion is blocked if you have an
+        active or unpaid booking until it&rsquo;s resolved. If you&rsquo;d rather not use the
+        in-app option, or can&rsquo;t log in, you can instead request a copy of your data, or
+        request that your account and associated personal information be deleted, by contacting
+        us at{" "}
         <a
           href={`mailto:${CONTACT_EMAIL}`}
           className="font-medium text-accent underline-offset-2 hover:underline hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm"

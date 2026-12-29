@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { LISTING_CATEGORIES, PRICE_UNITS } from "@/lib/listings/categories";
 import { geocodeLocation, jitterCoordinates } from "@/lib/listings/geocode";
+import { deleteListingCore } from "@/lib/listings/deleteListingCore";
 
 /**
  * docs/design/video-upload-spec.md §8 addendum: createListing/updateListing
@@ -222,11 +223,13 @@ export async function updateListing(
  * edit page's "Delete listing" button and /listings/mine's inline delete
  * action.
  *
- * Unlike createListing/updateListing, this stays a single server-side action
- * (spec §8 addendum): it only ever removes storage objects that were already
- * uploaded (small path/metadata reads + a removal call), never uploads new
- * file bytes, so it never risks the Vercel Function body-size ceiling that
- * motivated moving uploads client-side.
+ * Account-deletion spec (docs/design/account-deletion-spec.md, "Refactor:
+ * extract deleteListingCore"): this is now a thin wrapper — verify session,
+ * verify ownership, delegate the guard/delete/storage-cleanup logic to
+ * `deleteListingCore` (also used directly by `deleteAccountCore`, which
+ * already knows ownership from its own `owner_id = userId` query and has no
+ * caller session to check against). Behavior/error messages for this path
+ * are unchanged from before the extraction.
  *
  * M14 fix: same try/catch-around-everything-but-`redirect()` shape as
  * before — `redirect()` deliberately stays OUTSIDE the try block since it
@@ -256,78 +259,12 @@ export async function deleteListing(listingId: string): Promise<ListingActionSta
       return { status: "error", message: "You do not have permission to delete this listing." };
     }
 
-    // Audit fixes batch 1, item 4: `bookings.listing_id` is `on delete
-    // cascade` (and `payments`/`booking_pickup_pins` cascade from
-    // `bookings`, `conversations` cascades from `listings` too) — deleting
-    // a listing with an active or paid booking would otherwise silently
-    // wipe the booking, payment record, PIN, and chat history with no
-    // refund ever issued and no trace anything happened. Guard: block
-    // deletion if any booking against this listing is either still
-    // pending/approved, or has a payments row where money has moved (or a
-    // checkout is in flight) and hasn't been fully refunded. A
-    // cancelled/declined booking with no non-refunded payment does not
-    // block deletion. This is a scoped guard, not a full soft-delete
-    // redesign (see handoff notes).
-    const { data: listingBookings, error: bookingsCheckError } = await supabase
-      .from("bookings")
-      .select("id, status, payments(status)")
-      .eq("listing_id", listingId);
-
-    if (bookingsCheckError) {
-      console.error("deleteListing: failed to check for active bookings", bookingsCheckError);
-      return { status: "error", message: "Could not delete this listing. Please try again." };
-    }
-
-    const BLOCKING_BOOKING_STATUSES = new Set(["pending", "approved"]);
-    const BLOCKING_PAYMENT_STATUSES = new Set([
-      "pending",
-      "succeeded",
-      "transferred",
-      "partially_refunded",
-    ]);
-
-    const hasBlockingBooking = (listingBookings ?? []).some((booking) => {
-      if (BLOCKING_BOOKING_STATUSES.has(booking.status)) {
-        return true;
-      }
-      const payment = Array.isArray(booking.payments) ? booking.payments[0] : booking.payments;
-      return payment ? BLOCKING_PAYMENT_STATUSES.has(payment.status) : false;
-    });
-
-    if (hasBlockingBooking) {
+    const coreResult = await deleteListingCore(listingId);
+    if (coreResult.status === "error") {
       return {
         status: "error",
-        message:
-          "This listing has active or paid bookings. Please resolve them (let the rental finish, or cancel/refund) before deleting.",
+        message: coreResult.message ?? "Could not delete this listing. Please try again.",
       };
-    }
-
-    const { data: images } = await supabase
-      .from("listing_images")
-      .select("storage_path")
-      .eq("listing_id", listingId);
-
-    const { data: video } = await supabase
-      .from("listing_videos")
-      .select("storage_path")
-      .eq("listing_id", listingId)
-      .maybeSingle();
-
-    const { error } = await supabase.from("listings").delete().eq("id", listingId);
-
-    if (error) {
-      console.error(error);
-      return { status: "error", message: "Could not delete this listing. Please try again." };
-    }
-
-    if (video) {
-      await supabase.storage.from("listing-videos").remove([video.storage_path]);
-    }
-
-    if (images && images.length > 0) {
-      await supabase.storage
-        .from("listing-images")
-        .remove(images.map((img) => img.storage_path));
     }
   } catch (err) {
     console.error("deleteListing: unexpected error", err);

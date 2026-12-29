@@ -163,6 +163,19 @@ export default function ProfileForm({
           Payouts
           <ArrowRight className="h-4 w-4 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
         </Link>
+
+        {/* Account-deletion spec (docs/design/account-deletion-spec.md, "Web
+            UI"): a linked sub-page (same precedent as Payouts above), not
+            inlined here — the confirmation flow needs enough room for a
+            plain-language summary + type-to-confirm gate that doesn't belong
+            crammed into this card. */}
+        <Link
+          href="/profile/delete"
+          className="mt-3 flex items-center justify-between rounded-2xl border border-danger/30 bg-danger-bg/40 px-4 py-3 text-sm font-medium text-danger-foreground backdrop-blur-sm transition-colors hover:bg-danger-bg/70"
+        >
+          Delete account
+          <ArrowRight className="h-4 w-4 text-danger-foreground" aria-hidden="true" />
+        </Link>
       </div>
     </div>
   );
